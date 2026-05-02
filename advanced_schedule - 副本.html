@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎯 高级日程管理系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #201035 0%, #1a0828 50%, #2a103f 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .top-bar {
+            background: rgba(32, 16, 53, 0.95);
+            border-bottom: 2px solid rgba(255, 140, 0, 0.3);
+            padding: 16px 24px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .app-title {
+            font-size: 24px;
+            font-weight: 900;
+            color: #ff8c00;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .time-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .time-dot {
+            width: 12px;
+            height: 12px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .current-time {
+            font-size: 15px;
+            color: #f8fafc;
+            font-weight: 600;
+        }
+
+        .module-card {
+            background: rgba(32, 16, 53, 0.85);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .module-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ff8c00;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .row-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .row-full {
+            width: 100%;
+        }
+
+        /* 状态色变量定义 */
+        .status-completed {
+            background: rgba(34, 197, 94, 0.9);
+            color: white;
+        }
+
+        .status-in-progress {
+            background: rgba(249, 115, 22, 0.9);
+            color: white;
+        }
+
+        .status-pending {
+            background: rgba(168, 85, 247, 0.9);
+            color: white;
+        }
+
+        .status-uncompleted {
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            border: 2px dashed rgba(239, 68, 68, 0.8) !important;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        /* 模块1：KPI指标区 */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .kpi-card {
+            background: rgba(20, 10, 38, 0.7);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.3);
+        }
+
+        .kpi-label {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 36px;
+            font-weight: 900;
+            margin-bottom: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .kpi-card:nth-child(1) .kpi-value { color: #f8fafc; }
+        .kpi-card:nth-child(2) .kpi-value { color: #22c55e; }
+        .kpi-card:nth-child(3) .kpi-value { color: #f59e0b; }
+        .kpi-card:nth-child(4) .kpi-value { color: #ef4444; }
+
+        .kpi-sub-label {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* 模块2：本周每日安排 */
+        .week-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .week-tab {
+            padding: 10px 18px;
+            background: rgba(20, 10, 38, 0.6);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .week-tab:hover {
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .week-tab.active {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            border-color: #7c3aed;
+            color: white;
+            font-weight: 700;
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            background: rgba(20, 10, 38, 0.6);
+            border: 1px solid rgba(124, 58, 237, 0.15);
+            border-radius: 12px;
+            gap: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .task-item:hover {
+            border-color: rgba(124, 58, 237, 0.4);
+        }
+
+        .task-time {
+            min-width: 90px;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        .task-name {
+            flex: 1;
+            color: #e2e8f0;
+            font-weight: 500;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .status-tag {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-select {
+            background: rgba(20, 10, 38, 0.8);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 8px;
+            padding: 6px 10px;
+            color: #e2e8f0;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .status-select:hover {
+            border-color: rgba(124, 58, 237, 0.6);
+        }
+
+        /* 模块3：未完成任务分析 */
+        .analysis-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+        }
+
+        .analysis-table th, .analysis-table td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.15);
+        }
+
+        .analysis-table th {
+            background: rgba(20, 10, 38, 0.6);
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 40px;
+            color: #22c55e;
+            font-size: 18px;
+        }
+
+        .reason-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-right: 6px;
+        }
+
+        .improve-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(34, 197, 94, 0.2);
+            color: #86efac;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .action-btn {
+            padding: 8px 16px;
+            background: rgba(124, 58, 237, 0.3);
+            border: 1px solid rgba(124, 58, 237, 0.4);
+            color: #e879f9;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(124, 58, 237, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* 模块4和5：图表区域 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        /* Toast提示 */
+        .toast {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: rgba(34, 197, 94, 0.95);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            z-index: 9999;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .modal-content {
+            background: rgba(32, 16, 53, 0.98);
+            border: 2px solid rgba(124, 58, 237, 0.4);
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #ff8c00;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 10px;
+        }
+
+        .form-input, .form-textarea, .form-select {
+            width: 100%;
+            background: rgba(20, 10, 38, 0.8);
+            border: 1px solid rgba(124, 58, 237, 0.4);
+            border-radius: 10px;
+            padding: 12px;
+            color: #e2e8f0;
+            font-size: 15px;
+        }
+
+        .reason-tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .reason-tag-option {
+            padding: 8px 16px;
+            border: 1px solid rgba(124, 58, 237, 0.4);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .reason-tag-option.selected {
+            background: rgba(239, 68, 68, 0.3);
+            border-color: rgba(239, 68, 68, 0.8);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary {
+            background: rgba(51, 65, 85, 0.6);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            color: #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover, .btn-secondary:hover {
+            transform: translateY(-2px);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .kpi-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .row-split {
+                grid-template-columns: 1fr;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <div class="app-title">
+                🎯 高级日程管理系统
+            </div>
+            <div class="time-row">
+                <div class="time-dot"></div>
+                <span class="current-time" id="beijing-time">北京时间 加载中...</span>
+            </div>
+        </div>
+
+        <!-- 模块1：顶部KPI指标区 -->
+        <div class="row-full">
+            <div class="module-card">
+                <div class="module-title">📊 今日KPI指标</div>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">今日日程</div>
+                        <div class="kpi-value" id="kpi-total">8</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">已完成</div>
+                        <div class="kpi-value" id="kpi-completed">5</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">完成率</div>
+                        <div class="kpi-value" id="kpi-rate">63%</div>
+                    </div>
+                    <div class="kpi-card" onclick="scrollToAnalysis()">
+                        <div class="kpi-label">未完成</div>
+                        <div class="kpi-value" id="kpi-uncompleted">3</div>
+                        <div class="kpi-sub-label">改善措施执行率: <span id="improve-rate">70%</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块2和3：本周安排和未完成分析 -->
+        <div class="row-split">
+            <div class="module-card">
+                <div class="module-title">📅 本周每日安排</div>
+                <div class="week-tabs" id="week-tabs">
+                    <div class="week-tab active" data-day="0">周一</div>
+                    <div class="week-tab" data-day="1">周二</div>
+                    <div class="week-tab" data-day="2">周三</div>
+                    <div class="week-tab" data-day="3">周四</div>
+                    <div class="week-tab" data-day="4">周五</div>
+                    <div class="week-tab" data-day="5">周六</div>
+                    <div class="week-tab" data-day="6">周日</div>
+                </div>
+                <div class="task-list" id="task-list"></div>
+            </div>
+
+            <div class="module-card" id="analysis-card">
+                <div class="module-title">📌 未完成任务分析与追踪</div>
+                <div id="analysis-content"></div>
+            </div>
+        </div>
+
+        <!-- 模块4和5：趋势图和饼图 -->
+        <div class="row-full">
+            <div class="module-card">
+                <div class="module-title">📈 完成趋势与分布</div>
+                <div class="charts-grid">
+                    <div style="background: rgba(20, 10, 38, 0.6); border-radius: 12px; padding: 20px;">
+                        <div style="text-align: center; font-size: 18px; color: #cbd5e1; margin-bottom: 16px; font-weight: 600;">📊 完成趋势图</div>
+                        <canvas id="trend-chart"></canvas>
+                    </div>
+                    <div style="background: rgba(20, 10, 38, 0.6); border-radius: 12px; padding: 20px;">
+                        <div style="text-align: center; font-size: 18px; color: #cbd5e1; margin-bottom: 16px; font-weight: 600;">🥧 完成情况分布饼图</div>
+                        <canvas id="pie-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 附加功能按钮 -->
+        <div class="row-full">
+            <div class="module-card" style="text-align: center;">
+                <button class="btn-primary" onclick="generateWeeklyReport()" style="margin-right: 16px;">📝 生成周复盘</button>
+                <button class="btn-secondary" onclick="resetAllTasks()">🔄 重置所有任务</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast提示 -->
+    <div class="toast" id="toast">状态已更新</div>
+
+    <!-- 未完成任务模态框 -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">❌ 任务未完成</div>
+            <div class="form-group">
+                <div class="form-label">未完成原因</div>
+                <div class="reason-tags" id="reason-tags">
+                    <div class="reason-tag-option" data-reason="时间冲突">时间冲突</div>
+                    <div class="reason-tag-option" data-reason="拖延">拖延</div>
+                    <div class="reason-tag-option" data-reason="外部干扰">外部干扰</div>
+                    <div class="reason-tag-option" data-reason="计划不合理">计划不合理</div>
+                </div>
+                <input type="text" class="form-input" id="reason-detail" placeholder="补充详情">
+            </div>
+            <div class="form-group">
+                <div class="form-label">改善措施</div>
+                <textarea class="form-textarea" id="improve-measure" placeholder="下次如何避免？" rows="3"></textarea>
+            </div>
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button class="btn-secondary" onclick="closeModal()">取消</button>
+                <button class="btn-primary" onclick="submitUncompleted()">提交</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始数据
+        const weekData = [
+            { day: '周一', tasks: [
+                { time: '06:00', name: '起床、洗漱、打坐', status: 'completed' },
+                { time: '08:30', name: '吃早餐', status: 'in-progress' },
+                { time: '09:00', name: '开始专注学习/工作', status: 'completed' },
+                { time: '12:00', name: '午饭 + 放松休息', status: 'pending' },
+                { time: '13:30', name: '午休睡觉', status: 'pending' },
+                { time: '14:00', name: '学习工作', status: 'pending' },
+                { time: '17:30', name: '运动、散步、拉伸', status: 'pending' },
+                { time: '19:00', name: '打坐', status: 'pending' },
+                { time: '21:30', name: '停止玩手机，放松', status: 'pending' },
+                { time: '22:14', name: '张文毅准时睡觉，要爱自己，不要熬夜', status: 'pending' }
+            ]},
+            { day: '周二', tasks: [
+                { time: '06:00', name: '起床、洗漱、打坐', status: 'pending' },
+                { time: '08:30', name: '吃早餐', status: 'pending' },
+                { time: '09:00', name: '学习工作', status: 'pending' },
+                { time: '12:00', name: '午饭 + 放松休息', status: 'pending' },
+                { time: '14:00', name: '学习工作', status: 'pending' },
+                { time: '17:30', name: '运动、散步、拉伸', status: 'pending' },
+                { time: '22:14', name: '准时睡觉', status: 'pending' }
+            ]},
+            { day: '周三', tasks: [
+                { time: '06:00', name: '起床、洗漱、打坐', status: 'pending' },
+                { time: '08:30', name: '吃早餐', status: 'pending' },
+                { time: '09:00', name: '学习工作', status: 'pending' },
+                { time: '12:00', name: '午饭 + 放松休息', status: 'pending' },
+                { time: '14:00', name: '学习工作', status: 'pending' },
+                { time: '22:14', name: '准时睡觉', status: 'pending' }
+            ]},
+            { day: '周四', tasks: [
+                { time: '06:00', name: '起床、洗漱、打坐', status: 'pending' },
+                { time: '08:30', name: '吃早餐', status: 'pending' },
+                { time: '09:00', name: '学习工作', status: 'pending' },
+                { time: '12:00', name: '午饭 + 放松休息', status: 'pending' },
+                { time: '22:14', name: '准时睡觉', status: 'pending' }
+            ]},
+            { day: '周五', tasks: [
+                { time: '06:00', name: '起床、洗漱、打坐', status: 'pending' },
+                { time: '08:30', name: '吃早餐', status: 'pending' },
+                { time: '09:00', name: '学习工作', status: 'pending' },
+                { time: '12:00', name: '午饭 + 放松休息', status: 'pending' },
+                { time: '22:14', name: '准时睡觉', status: 'pending' }
+            ]},
+            { day: '周六', tasks: [
+                { time: '07:00', name: '起床、洗漱', status: 'pending' },
+                { time: '08:30', name: '吃早餐', status: 'pending' },
+                { time: '09:00', name: '自由安排', status: 'pending' },
+                { time: '12:00', name: '午饭 + 放松休息', status: 'pending' },
+                { time: '22:30', name: '睡觉', status: 'pending' }
+            ]},
+            { day: '周日', tasks: [
+                { time: '07:00', name: '起床、洗漱', status: 'pending' },
+                { time: '08:30', name: '吃早餐', status: 'pending' },
+                { time: '09:00', name: '自由安排', status: 'pending' },
+                { time: '12:00', name: '午饭 + 放松休息', status: 'pending' },
+                { time: '22:00', name: '睡觉', status: 'pending' }
+            ]}
+        ];
+
+        let uncompletedTasks = [];
+        let currentDayIndex = 0;
+        let currentTaskIndex = null;
+        let selectedReason = null;
+
+        // 更新北京时间
+        function updateBeijingTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const timePart = now.toLocaleTimeString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' });
+            const displayString = `${year}年${month}月${day}日 ${timePart}`;
+            document.getElementById('beijing-time').textContent = displayString;
+        }
+        setInterval(updateBeijingTime, 1000);
+        updateBeijingTime();
+
+        // 显示Toast提示
+        function showToast(message = '状态已更新') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        // 打开模态框
+        function openModal(dayIndex, taskIndex) {
+            currentTaskIndex = { dayIndex, taskIndex };
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('reason-detail').value = '';
+            document.getElementById('improve-measure').value = '';
+            selectedReason = null;
+            document.querySelectorAll('.reason-tag-option').forEach(el => el.classList.remove('selected'));
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+            currentTaskIndex = null;
+        }
+
+        // 选择原因标签
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('reason-tag-option')) {
+                document.querySelectorAll('.reason-tag-option').forEach(el => el.classList.remove('selected'));
+                e.target.classList.add('selected');
+                selectedReason = e.target.dataset.reason;
+            }
+        });
+
+        // 提交未完成任务
+        function submitUncompleted() {
+            if (!selectedReason) {
+                alert('请选择未完成原因');
+                return;
+            }
+            const reasonDetail = document.getElementById('reason-detail').value;
+            const improveMeasure = document.getElementById('improve-measure').value;
+            if (!improveMeasure) {
+                alert('请填写改善措施');
+                return;
+            }
+
+            if (currentTaskIndex) {
+                const task = weekData[currentTaskIndex.dayIndex].tasks[currentTaskIndex.taskIndex];
+                task.status = 'uncompleted';
+
+                uncompletedTasks.push({
+                    name: task.name,
+                    time: task.time,
+                    day: weekData[currentTaskIndex.dayIndex].day,
+                    reason: selectedReason,
+                    reasonDetail: reasonDetail,
+                    improveMeasure: improveMeasure,
+                    improveStatus: 'pending',
+                    createTime: new Date().toISOString()
+                });
+            }
+
+            closeModal();
+            renderTasks();
+            updateKPIs();
+            renderAnalysis();
+            showToast('未完成任务已记录');
+        }
+
+        // 渲染任务列表
+        function renderTasks() {
+            const taskList = document.getElementById('task-list');
+            const dayData = weekData[currentDayIndex];
+
+            taskList.innerHTML = dayData.tasks.map((task, index) => {
+                let statusTag, statusClass;
+                switch(task.status) {
+                    case 'completed':
+                        statusTag = '<div class="status-tag status-completed">✅ 已完成</div>';
+                        statusClass = 'status-completed';
+                        break;
+                    case 'in-progress':
+                        statusTag = '<div class="status-tag status-in-progress">⏳ 进行中</div>';
+                        statusClass = 'status-in-progress';
+                        break;
+                    case 'pending':
+                        statusTag = '<div class="status-tag status-pending">⏸️ 待办</div>';
+                        statusClass = 'status-pending';
+                        break;
+                    case 'uncompleted':
+                        statusTag = '<div class="status-tag status-uncompleted">❌ 未完成</div>';
+                        statusClass = 'status-uncompleted';
+                        break;
+                }
+
+                return `
+                    <div class="task-item ${statusClass === 'status-uncompleted' ? 'status-uncompleted' : ''}">
+                        <div class="task-time">${task.time}</div>
+                        <div class="task-name">${task.name}</div>
+                        ${statusTag}
+                        <select class="status-select" onchange="changeStatus(${index}, this.value)">
+                            <option value="pending" ${task.status === 'pending' ? 'selected' : ''}>待办</option>
+                            <option value="in-progress" ${task.status === 'in-progress' ? 'selected' : ''}>进行中</option>
+                            <option value="completed" ${task.status === 'completed' ? 'selected' : ''}>已完成</option>
+                            <option value="uncompleted" ${task.status === 'uncompleted' ? 'selected' : ''}>未完成</option>
+                        </select>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 改变任务状态
+        function changeStatus(taskIndex, newStatus) {
+            if (newStatus === 'uncompleted') {
+                openModal(currentDayIndex, taskIndex);
+            } else {
+                weekData[currentDayIndex].tasks[taskIndex].status = newStatus;
+                renderTasks();
+                updateKPIs();
+                showToast('状态已更新');
+            }
+        }
+
+        // 切换周标签
+        document.getElementById('week-tabs').addEventListener('click', (e) => {
+            if (e.target.classList.contains('week-tab')) {
+                document.querySelectorAll('.week-tab').forEach(el => el.classList.remove('active'));
+                e.target.classList.add('active');
+                currentDayIndex = parseInt(e.target.dataset.day);
+                renderTasks();
+            }
+        });
+
+        // 更新KPI
+        function updateKPIs() {
+            const today = weekData[currentDayIndex];
+            const total = today.tasks.length;
+            const completed = today.tasks.filter(t => t.status === 'completed').length;
+            const uncompletedCount = today.tasks.filter(t => t.status === 'uncompleted').length;
+            const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-completed').textContent = completed;
+            document.getElementById('kpi-rate').textContent = rate + '%';
+            document.getElementById('kpi-uncompleted').textContent = uncompletedCount;
+
+            const improveRate = uncompletedTasks.length > 0 ? Math.round((uncompletedTasks.filter(t => t.improveStatus === 'success').length / uncompletedTasks.length * 100) : 70;
+            document.getElementById('improve-rate').textContent = improveRate + '%';
+        }
+
+        // 渲染未完成任务分析
+        function renderAnalysis() {
+            const content = document.getElementById('analysis-content');
+
+            if (uncompletedTasks.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 64px; margin-bottom: 16px;">🎉</div>
+                        太棒了！本周所有任务都完成啦，继续保持～
+                    </div>
+                `;
+                return;
+            }
+
+            content.innerHTML = `
+                <table class="analysis-table">
+                    <thead>
+                        <tr>
+                            <th>任务名称</th>
+                            <th>原计划时间</th>
+                            <th>未完成原因</th>
+                            <th>改善措施</th>
+                            <th>改善状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${uncompletedTasks.map((task, index) => `
+                            <tr>
+                                <td>${task.name}</td>
+                                <td>${task.day} ${task.time}</td>
+                                <td>
+                                    <span class="reason-tag">${task.reason}</span>
+                                    ${task.reasonDetail ? `<span style="color: #94a3b8; font-size: 12px;">${task.reasonDetail}</span>` : ''}
+                                </td>
+                                <td>${task.improveMeasure}</td>
+                                <td>
+                                    <span class="improve-tag">待验证</span>
+                                </td>
+                                <td><button class="action-btn" onclick="editAnalysis(${index})">查看/编辑</button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // 滚动到分析模块
+        function scrollToAnalysis() {
+            document.getElementById('analysis-card').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 编辑未完成任务
+        function editAnalysis(index) {
+            alert('查看/编辑功能开发中...');
+        }
+
+        // 生成周复盘
+        function generateWeeklyReport() {
+            let total = 0, completed = 0, uncompleted = 0;
+            weekData.forEach(day => {
+                total += day.tasks.length;
+                completed += day.tasks.filter(t => t.status === 'completed').length;
+                uncompleted += day.tasks.filter(t => t.status === 'uncompleted').length;
+            });
+
+            const reasons = {};
+            uncompletedTasks.forEach(t => {
+                reasons[t.reason] = (reasons[t.reason] || 0) + 1;
+            });
+
+            const topReasons = Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 3);
+
+            const report = `
+周复盘报告
+==================
+📊 整体统计
+总任务数: ${total}
+已完成: ${completed}
+未完成: ${uncompleted}
+完成率: ${total > 0 ? Math.round(completed / total * 100) : 0}%
+
+❌ 未完成原因 Top3
+${topReasons.length > 0 ? topReasons.map((r, i) => `${i + 1}. ${r[0]}: ${r[1]}次`).join('\n') : '无'}
+
+📌 改善措施执行情况
+改善措施总数: ${uncompletedTasks.length}
+待验证: ${uncompletedTasks.filter(t => t.improveStatus === 'pending').length}
+            `;
+
+            alert(report);
+            showToast('周复盘已生成');
+        }
+
+        // 重置所有任务
+        function resetAllTasks() {
+            if (confirm('确定要重置所有任务吗？')) {
+                weekData.forEach(day => {
+                    day.tasks.forEach(task => {
+                        task.status = 'pending';
+                    });
+                });
+                uncompletedTasks = [];
+                renderTasks();
+                updateKPIs();
+                renderAnalysis();
+                showToast('所有任务已重置');
+            }
+        }
+
+        let trendChart, pieChart;
+
+        // 初始化图表
+        function initCharts() {
+            const trendCtx = document.getElementById('trend-chart').getContext('2d');
+            const pieCtx = document.getElementById('pie-chart').getContext('2d');
+
+            trendChart = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '已完成数量',
+                        data: getTrendData(),
+                        borderColor: 'rgba(34, 197, 94, 1)',
+                        backgroundColor: 'rgba(34, 197, 94, 0.2)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 8,
+                        pointHoverRadius: 10,
+                        pointBackgroundColor: function(context) {
+                            const value = context.dataset.data[context.dataIndex];
+                            const avg = context.dataset.data.reduce((a, b) => a + b, 0) / context.dataset.data.length;
+                            return value < avg ? 'rgba(239, 68, 68, 1)' : 'rgba(34, 197, 94, 1)';
+                        }
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: true, labels: { color: '#cbd5e1' } },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const dayIndex = context.dataIndex;
+                                    const uncompleted = weekData[dayIndex].tasks.filter(t => t.status === 'uncompleted').length;
+                                    return uncompleted > 0 ? `未完成任务: ${uncompleted}个` : '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#cbd5e1' }, grid: { color: 'rgba(124, 58, 237, 0.2)' } },
+                        y: { ticks: { color: '#cbd5e1' }, grid: { color: 'rgba(124, 58, 237, 0.2)' } }
+                    }
+                }
+            });
+
+            pieChart = new Chart(pieCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['已完成', '进行中', '待办', '未完成'],
+                    datasets: [{
+                        data: getPieData(),
+                        backgroundColor: [
+                            'rgba(34, 197, 94, 0.9)',
+                            'rgba(249, 115, 22, 0.9)',
+                            'rgba(168, 85, 247, 0.9)',
+                            'rgba(239, 68, 68, 0.9)'
+                        ],
+                        borderWidth: 2,
+                        borderColor: 'rgba(32, 16, 53, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#cbd5e1', padding: 20 }
+                        }
+                    }
+                }
+            });
+
+            pieChart.canvas.onclick = (event) => {
+                const activePoints = pieChart.getElementsAtEventForMode(event, 'nearest', { intersect: true }, false);
+                if (activePoints.length > 0 && activePoints[0].index === 3) {
+                    scrollToAnalysis();
+                }
+            };
+        }
+
+        function getTrendData() {
+            return weekData.map(day => day.tasks.filter(t => t.status === 'completed').length);
+        }
+
+        function getPieData() {
+            let completed = 0, inProgress = 0, pending = 0, uncompleted = 0;
+            weekData.forEach(day => {
+                day.tasks.forEach(task => {
+                    if (task.status === 'completed') completed++;
+                    else if (task.status === 'in-progress') inProgress++;
+                    else if (task.status === 'pending') pending++;
+                    else if (task.status === 'uncompleted') uncompleted++;
+                });
+            });
+            return [completed, inProgress, pending, uncompleted];
+        }
+
+        function updateCharts() {
+            if (trendChart && pieChart) {
+                trendChart.data.datasets[0].data = getTrendData();
+                pieChart.data.datasets[0].data = getPieData();
+                trendChart.update();
+                pieChart.update();
+            }
+        }
+
+        // 更新之前的函数调用updateCharts
+        const originalRenderTasks = renderTasks;
+        renderTasks = function() {
+            originalRenderTasks();
+            updateCharts();
+        };
+
+        const originalSubmitUncompleted = submitUncompleted;
+        submitUncompleted = function() {
+            originalSubmitUncompleted();
+            updateCharts();
+        };
+
+        // 初始化
+        renderTasks();
+        updateKPIs();
+        renderAnalysis();
+        initCharts();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✈️ 高级机票比价系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #201035 0%, #1a0828 50%, #2a103f 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .top-bar {
+            background: rgba(32, 16, 53, 0.95);
+            border-bottom: 2px solid rgba(255, 140, 0, 0.3);
+            padding: 16px 24px;
+            border-radius: 16px 16px 4px 4px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-title {
+            font-size: 24px;
+            font-weight: 900;
+            color: #ff8c00;
+        }
+
+        .time-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .time-dot {
+            width: 12px;
+            height: 12px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.2); }
+        }
+
+        .current-time {
+            font-size: 15px;
+            color: #f8fafc;
+            font-weight: 600;
+        }
+
+        .module-card {
+            background: rgba(32, 16, 53, 0.8);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .module-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ff8c00;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .row-full { width: 100%; }
+        .row-split {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .search-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 60px 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .datetime-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .section-label {
+            font-size: 13px;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .city-selector { position: relative; }
+        .city-input, .datetime-input {
+            width: 100%;
+            background: rgba(20, 10, 38, 0.9);
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: #f1f5f9;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+        .city-input:focus, .datetime-input:focus {
+            outline: none;
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+        }
+
+        .city-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: rgba(32, 16, 53, 0.98);
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            border-radius: 12px;
+            margin-top: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+        .city-dropdown.active { display: block; }
+        .city-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.1);
+            transition: all 0.2s ease;
+        }
+        .city-item:hover { background: rgba(124, 58, 237, 0.2); }
+        .city-name { font-weight: 500; }
+        .city-code {
+            color: #ff8c00;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .swap-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            border: 2px solid rgba(124, 58, 237, 0.5);
+            background: rgba(124, 58, 237, 0.2);
+            color: #7c3aed;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .swap-btn:hover {
+            background: rgba(124, 58, 237, 0.4);
+            transform: rotate(180deg);
+        }
+
+        .time-select {
+            width: 100%;
+            background: rgba(20, 10, 38, 0.9);
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: #f1f5f9;
+            font-size: 15px;
+        }
+
+        .trip-mode-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .trip-mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            background: rgba(20, 10, 38, 0.6);
+            color: #f8fafc;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .trip-mode-btn.active {
+            background: rgba(124, 58, 237, 0.4);
+            border-color: #7c3aed;
+        }
+
+        .platform-toggles {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .platform-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: rgba(20, 10, 38, 0.6);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .platform-toggle:hover { background: rgba(124, 58, 237, 0.2); }
+        .platform-toggle input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #7c3aed;
+        }
+        .platform-name {
+            font-size: 14px;
+            color: #e2e8f0;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            border: none;
+            border-radius: 14px;
+            padding: 16px;
+            color: white;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            box-shadow: 0 8px 32px rgba(124, 58, 237, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .global-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.3);
+        }
+        .stat-item {
+            text-align: center;
+            padding: 12px;
+            background: rgba(20, 10, 38, 0.6);
+            border-radius: 12px;
+        }
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #ff8c00;
+            margin-bottom: 6px;
+        }
+        .stat-label {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .search-status {
+            display: none;
+            margin-top: 16px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .search-status.active { display: block; }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(51, 65, 85, 0.8);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .target-display {
+            text-align: center;
+            padding: 20px;
+            background: rgba(20, 10, 38, 0.6);
+            border-radius: 14px;
+            margin-bottom: 20px;
+        }
+        .target-range {
+            font-size: 36px;
+            font-weight: 900;
+            color: #22c55e;
+        }
+        .target-desc {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .btn-secondary {
+            flex: 1;
+            background: rgba(124, 58, 237, 0.2);
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            color: #f8fafc;
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .btn-secondary:hover { background: rgba(124, 58, 237, 0.4); }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .price-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .price-box {
+            background: rgba(20, 10, 38, 0.6);
+            border-radius: 14px;
+            padding: 18px;
+            text-align: center;
+        }
+        .price-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .price-value.safe { color: #22c55e; }
+        .price-value.danger { color: #ef4444; }
+        .price-label {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-top: 8px;
+        }
+
+        .achievement-rate {
+            text-align: center;
+            padding: 20px;
+            background: rgba(20, 10, 38, 0.6);
+            border-radius: 14px;
+            margin-top: 16px;
+        }
+        .rate-value {
+            font-size: 42px;
+            font-weight: 900;
+            color: #22c55e;
+        }
+        .rate-label {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-top: 8px;
+        }
+
+        .flight-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .flight-card {
+            background: rgba(20, 10, 38, 0.8);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 14px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+        .flight-card:hover {
+            border-color: rgba(124, 58, 237, 0.6);
+            transform: translateY(-3px);
+        }
+        .flight-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .flight-route {
+            font-size: 18px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .flight-date {
+            font-size: 14px;
+            color: #ff8c00;
+            font-weight: 600;
+        }
+        .flight-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.2);
+        }
+        .flight-airline {
+            font-size: 15px;
+            color: #e2e8f0;
+        }
+        .flight-time {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+        .platform-prices {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .platform-price {
+            background: rgba(32, 16, 53, 0.6);
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .platform-price:hover { background: rgba(124, 58, 237, 0.3); }
+        .platform-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #22c55e;
+        }
+        .flight-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .action-btn.favorite {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+        .action-btn.delete {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+        .action-btn:hover { transform: translateY(-2px); }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 40px;
+            color: #94a3b8;
+            grid-column: 1 / -1;
+        }
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+        .empty-text {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        .empty-hint {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        @media (max-width: 768px) {
+            .search-form-grid { grid-template-columns: 1fr; }
+            .datetime-grid { grid-template-columns: 1fr; }
+            .row-split { grid-template-columns: 1fr; }
+            .flight-grid { grid-template-columns: 1fr; }
+            .global-stats { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <div class="app-title">✈️ 高级机票比价系统</div>
+            <div class="time-row">
+                <span class="time-dot"></span>
+                <span class="current-time" id="beijing-clock">北京时间 加载中...</span>
+            </div>
+        </div>
+
+        <div class="row-full">
+            <div class="module-card control-module">
+                <div class="module-title">🎛️ 全局主控制台</div>
+                
+                <div class="trip-mode-toggle">
+                    <button class="trip-mode-btn active" id="oneway-btn">🔴 单程</button>
+                    <button class="trip-mode-btn" id="roundtrip-btn">🟠 往返</button>
+                </div>
+
+                <div class="search-form-grid">
+                    <div class="control-section">
+                        <div class="section-label">📍 出发城市</div>
+                        <div class="city-selector">
+                            <input type="text" class="city-input" id="from-city-input" placeholder="输入城市或机场名称" value="北京">
+                            <div class="city-dropdown" id="from-city-dropdown"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="control-section" style="justify-content: flex-end;">
+                        <div class="section-label">&nbsp;</div>
+                        <button class="swap-btn" onclick="swapCities()">↔️</button>
+                    </div>
+                    
+                    <div class="control-section">
+                        <div class="section-label">📍 到达城市</div>
+                        <div class="city-selector">
+                            <input type="text" class="city-input" id="to-city-input" placeholder="输入城市或机场名称" value="乌鲁木齐">
+                            <div class="city-dropdown" id="to-city-dropdown"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="datetime-grid">
+                    <div class="control-section">
+                        <div class="section-label">📅 出发日期</div>
+                        <input type="date" class="datetime-input" id="departure-date" value="2026-05-13">
+                    </div>
+                    <div class="control-section">
+                        <div class="section-label">📅 返回日期</div>
+                        <input type="date" class="datetime-input" id="return-date" value="2026-05-16">
+                    </div>
+                    <div class="control-section">
+                        <div class="section-label">🕐 起飞时段</div>
+                        <select class="time-select" id="departure-time">
+                            <option value="all">全部时段</option>
+                            <option value="morning">早班 (06:00-12:00)</option>
+                            <option value="afternoon">中班 (12:00-18:00)</option>
+                            <option value="evening">晚班 (18:00-24:00)</option>
+                            <option value="night">夜班 (00:00-06:00)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="platform-toggles">
+                    <label class="platform-toggle">
+                        <input type="checkbox" id="toggle-ctrip" checked>
+                        <span class="platform-name">🛫 携程</span>
+                    </label>
+                    <label class="platform-toggle">
+                        <input type="checkbox" id="toggle-fliggy" checked>
+                        <span class="platform-name">🐷 飞猪</span>
+                    </label>
+                    <label class="platform-toggle">
+                        <input type="checkbox" id="toggle-meituan" checked>
+                        <span class="platform-name">🦘 美团</span>
+                    </label>
+                    <label class="platform-toggle">
+                        <input type="checkbox" id="toggle-qunar" checked>
+                        <span class="platform-name">🔍 去哪儿</span>
+                    </label>
+                </div>
+
+                <button class="btn-primary" onclick="searchAndAddTop10()">🌟 抓取特惠航班</button>
+                
+                <div style="margin-top:16px; font-size:14px; color: #ff8c00; text-align:center; font-weight: bold;">
+                    🔒 强制筛选：500-1500元区间 | 最多10条 | 按最低价排序
+                </div>
+
+                <div class="global-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-flight-count">0</div>
+                        <div class="stat-label">总航班数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-min-price">-</div>
+                        <div class="stat-label">最低价</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-avg-price">-</div>
+                        <div class="stat-label">平均价</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="stat-best-platform">-</div>
+                        <div class="stat-label">最优平台</div>
+                    </div>
+                </div>
+
+                <div class="search-status" id="search-status">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <span style="font-size: 24px; animation: pulse 1s infinite;">🔍</span>
+                        <span id="search-status-text" style="color: #7c3aed; font-weight: bold; font-size: 15px;">正在搜索最优航班...</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="search-progress"></div>
+                    </div>
+                    <div id="search-progress-text" style="margin-top: 12px; font-size: 14px; color: #94a3b8;">准备中...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row-split">
+            <div class="module-card target-module">
+                <div class="module-title">🎯 目标价格区间</div>
+                
+                <div class="target-display">
+                    <div class="target-range">¥<span id="target-min-display">500</span> - ¥<span id="target-max-display">1500</span></div>
+                    <div class="target-desc">当前合格价格范围</div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="control-section">
+                        <div class="section-label">💰 最低价格</div>
+                        <input type="number" class="datetime-input" id="target-min-input" placeholder="最低价格" value="500">
+                    </div>
+                    <div class="control-section">
+                        <div class="section-label">💰 最高价格</div>
+                        <input type="number" class="datetime-input" id="target-max-input" placeholder="最高价格" value="1500">
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn-secondary" onclick="updateTargetPrice()">💾 保存区间</button>
+                    <button class="btn-secondary" onclick="resetTargetPrice()">🔄 重置默认</button>
+                </div>
+            </div>
+
+            <div class="module-card actual-module">
+                <div class="module-title">💰 实际价格统计</div>
+                
+                <div class="price-comparison">
+                    <div class="price-box">
+                        <div class="price-value safe" id="actual-min-price">-</div>
+                        <div class="price-label">真实最低价</div>
+                    </div>
+                    <div class="price-box">
+                        <div class="price-value" id="actual-avg-price">-</div>
+                        <div class="price-label">平均成交价</div>
+                    </div>
+                </div>
+
+                <div class="price-comparison">
+                    <div class="price-box">
+                        <div class="price-value" id="price-diff">-</div>
+                        <div class="price-label">与目标差额</div>
+                    </div>
+                    <div class="price-box">
+                        <div class="price-value" id="price-status">-</div>
+                        <div class="price-label">价格状态</div>
+                    </div>
+                </div>
+
+                <div class="achievement-rate">
+                    <div class="rate-value" id="achievement-rate">-</div>
+                    <div class="rate-label">预算达成率</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row-full">
+            <div class="module-card flight-list-module">
+                <div class="module-title">📋 航班明细列表</div>
+                <div id="flight-list" class="flight-grid">
+                    <div class="empty-state">
+                        <div class="empty-icon">✈️</div>
+                        <div class="empty-text">暂无航班数据</div>
+                        <div class="empty-hint">点击上方【抓取特惠航班】按钮开始搜索</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全国民航机场数据库（精选版本）
+        const airportDatabase = [
+            { city: '北京', code: 'BJS', airports: ['北京首都国际机场', '北京大兴国际机场'] },
+            { city: '上海', code: 'SHA', airports: ['上海虹桥国际机场', '上海浦东国际机场'] },
+            { city: '广州', code: 'CAN', airports: ['广州白云国际机场'] },
+            { city: '深圳', code: 'SZX', airports: ['深圳宝安国际机场'] },
+            { city: '成都', code: 'CTU', airports: ['成都双流国际机场', '成都天府国际机场'] },
+            { city: '重庆', code: 'CKG', airports: ['重庆江北国际机场'] },
+            { city: '杭州', code: 'HGH', airports: ['杭州萧山国际机场'] },
+            { city: '西安', code: 'XIY', airports: ['西安咸阳国际机场'] },
+            { city: '武汉', code: 'WUH', airports: ['武汉天河国际机场'] },
+            { city: '南京', code: 'NKG', airports: ['南京禄口国际机场'] },
+            { city: '乌鲁木齐', code: 'URC', airports: ['乌鲁木齐地窝堡国际机场'] },
+            { city: '喀什', code: 'KHG', airports: ['喀什徕宁国际机场'] },
+            { city: '伊宁', code: 'YIN', airports: ['伊宁机场'] },
+            { city: '库尔勒', code: 'KRL', airports: ['库尔勒机场'] },
+            { city: '阿勒泰', code: 'AAT', airports: ['阿勒泰机场'] },
+            { city: '喀纳斯', code: 'KJI', airports: ['布尔津喀纳斯机场'] },
+            { city: '吐鲁番', code: 'TLQ', airports: ['吐鲁番交河机场'] },
+            { city: '三亚', code: 'SYX', airports: ['三亚凤凰国际机场'] },
+            { city: '海口', code: 'HAK', airports: ['海口美兰国际机场'] },
+            { city: '昆明', code: 'KMG', airports: ['昆明长水国际机场'] },
+            { city: '丽江', code: 'LJG', airports: ['丽江三义国际机场'] },
+            { city: '厦门', code: 'XMN', airports: ['厦门高崎国际机场'] },
+            { city: '青岛', code: 'TAO', airports: ['青岛胶东国际机场'] },
+            { city: '大连', code: 'DLC', airports: ['大连周水子国际机场'] },
+            { city: '沈阳', code: 'SHE', airports: ['沈阳桃仙国际机场'] },
+            { city: '哈尔滨', code: 'HRB', airports: ['哈尔滨太平国际机场'] },
+            { city: '长沙', code: 'CSX', airports: ['长沙黄花国际机场'] },
+            { city: '郑州', code: 'CGO', airports: ['郑州新郑国际机场'] },
+            { city: '济南', code: 'TNA', airports: ['济南遥墙国际机场'] },
+            { city: '福州', code: 'FOC', airports: ['福州长乐国际机场'] },
+            { city: '天津', code: 'TSN', airports: ['天津滨海国际机场'] },
+            { city: '石家庄', code: 'SJW', airports: ['石家庄正定国际机场'] },
+            { city: '太原', code: 'TYN', airports: ['太原武宿国际机场'] },
+            { city: '呼和浩特', code: 'HET', airports: ['呼和浩特白塔国际机场'] },
+            { city: '南昌', code: 'KHN', airports: ['南昌昌北国际机场'] },
+            { city: '合肥', code: 'HFE', airports: ['合肥新桥国际机场'] },
+            { city: '宁波', code: 'NGB', airports: ['宁波栎社国际机场'] },
+            { city: '温州', code: 'WNZ', airports: ['温州龙湾国际机场'] },
+            { city: '珠海', code: 'ZUH', airports: ['珠海金湾国际机场'] },
+            { city: '汕头', code: 'SWA', airports: ['揭阳潮汕国际机场'] },
+            { city: '南宁', code: 'NNG', airports: ['南宁吴圩国际机场'] },
+            { city: '桂林', code: 'KWL', airports: ['桂林两江国际机场'] },
+            { city: '贵阳', code: 'KWE', airports: ['贵阳龙洞堡国际机场'] },
+            { city: '兰州', code: 'LHW', airports: ['兰州中川国际机场'] },
+            { city: '西宁', code: 'XNN', airports: ['西宁曹家堡国际机场'] },
+            { city: '银川', code: 'INC', airports: ['银川河东国际机场'] }
+        ];
+
+        let flights = [];
+        let targetMinPrice = 500;
+        let targetMaxPrice = 1500;
+
+        const mockFlightDatabase = [
+            { from: '北京', to: '乌鲁木齐', airline: '中国国航', flightNo: 'CA1234', times: ['06:30', '11:00'], duration: '4h30m' },
+            { from: '北京', to: '乌鲁木齐', airline: '中国国航', flightNo: 'CA1236', times: ['08:00', '12:40'], duration: '4h40m' },
+            { from: '北京', to: '乌鲁木齐', airline: '东方航空', flightNo: 'MU5678', times: ['07:30', '12:10'], duration: '4h40m' },
+            { from: '北京', to: '乌鲁木齐', airline: '东方航空', flightNo: 'MU5680', times: ['14:00', '18:30'], duration: '4h30m' },
+            { from: '北京', to: '乌鲁木齐', airline: '南方航空', flightNo: 'CZ9012', times: ['09:00', '13:20'], duration: '4h20m' },
+            { from: '北京', to: '乌鲁木齐', airline: '南方航空', flightNo: 'CZ9014', times: ['16:00', '20:40'], duration: '4h40m' },
+            { from: '北京', to: '乌鲁木齐', airline: '海南航空', flightNo: 'HU7890', times: ['10:30', '15:00'], duration: '4h30m' },
+            { from: '北京', to: '乌鲁木齐', airline: '海南航空', flightNo: 'HU7892', times: ['13:00', '17:40'], duration: '4h40m' },
+            { from: '北京', to: '乌鲁木齐', airline: '深圳航空', flightNo: 'ZH4321', times: ['11:30', '16:00'], duration: '4h30m' },
+            { from: '北京', to: '乌鲁木齐', airline: '深圳航空', flightNo: 'ZH4323', times: ['15:00', '19:30'], duration: '4h30m' }
+        ];
+
+        function updateBeijingTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const timePart = now.toLocaleTimeString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' });
+            const displayString = `${year}年${month}月${day}日 ${timePart}`;
+            document.getElementById('beijing-clock').textContent = displayString;
+        }
+        setInterval(updateBeijingTime, 1000);
+        updateBeijingTime();
+
+        function setupCitySelectors() {
+            const fromInput = document.getElementById('from-city-input');
+            const toInput = document.getElementById('to-city-input');
+            const fromDropdown = document.getElementById('from-city-dropdown');
+            const toDropdown = document.getElementById('to-city-dropdown');
+
+            function filterCities(input, dropdown) {
+                const searchTerm = input.value.toLowerCase();
+                const filtered = airportDatabase.filter(airport => 
+                    airport.city.toLowerCase().includes(searchTerm) ||
+                    airport.code.toLowerCase().includes(searchTerm) ||
+                    airport.airports.some(a => a.toLowerCase().includes(searchTerm))
+                );
+
+                if (filtered.length > 0) {
+                    dropdown.innerHTML = filtered.map(airport => 
+                        `<div class="city-item" onclick="selectCity('${airport.city}', '${input.id}', '${dropdown.id}')">
+                            <span class="city-name">${airport.city}</span>
+                            <span class="city-code">${airport.code}</span>
+                        </div>`
+                    ).join('');
+                    dropdown.classList.add('active');
+                } else {
+                    dropdown.innerHTML = '';
+                    dropdown.classList.remove('active');
+                }
+            }
+
+            function setupSelector(input, dropdown) {
+                input.addEventListener('focus', () => filterCities(input, dropdown));
+                input.addEventListener('input', () => filterCities(input, dropdown));
+                
+                document.addEventListener('click', (e) => {
+                    if (!input.contains(e.target) && !dropdown.contains(e.target)) {
+                        dropdown.classList.remove('active');
+                    }
+                });
+            }
+
+            setupSelector(fromInput, fromDropdown);
+            setupSelector(toInput, toDropdown);
+        }
+
+        function selectCity(city, inputId, dropdownId) {
+            document.getElementById(inputId).value = city;
+            document.getElementById(dropdownId).classList.remove('active');
+        }
+
+        function swapCities() {
+            const fromInput = document.getElementById('from-city-input');
+            const toInput = document.getElementById('to-city-input');
+            const temp = fromInput.value;
+            fromInput.value = toInput.value;
+            toInput.value = temp;
+        }
+
+        function updateTargetPrice() {
+            const min = parseInt(document.getElementById('target-min-input').value) || 500;
+            const max = parseInt(document.getElementById('target-max-input').value) || 1500;
+            
+            if (min >= max) {
+                alert('❌ 最低价格必须小于最高价格！');
+                return;
+            }
+            
+            targetMinPrice = min;
+            targetMaxPrice = max;
+            
+            document.getElementById('target-min-display').textContent = min;
+            document.getElementById('target-max-display').textContent = max;
+            
+            alert('✅ 目标价格区间已保存！');
+        }
+
+        function resetTargetPrice() {
+            targetMinPrice = 500;
+            targetMaxPrice = 1500;
+            
+            document.getElementById('target-min-input').value = 500;
+            document.getElementById('target-max-input').value = 1500;
+            document.getElementById('target-min-display').textContent = 500;
+            document.getElementById('target-max-display').textContent = 1500;
+            
+            alert('✅ 已重置为默认区间！');
+        }
+
+        function fetchPromotionalPrices(flight) {
+            const qunarPrice = Math.round(900 + Math.random() * 400);
+            const ctripPrice = Math.round(qunarPrice + 50 + Math.random() * 200);
+            const fliggyPrice = Math.round(qunarPrice + 30 + Math.random() * 180);
+            const meituanPrice = Math.round(qunarPrice + 40 + Math.random() * 220);
+            
+            return {
+                priceCtrip: ctripPrice,
+                priceFliggy: fliggyPrice,
+                priceMeituan: meituanPrice,
+                priceQunar: qunarPrice
+            };
+        }
+
+        async function searchAndAddTop10() {
+            const fromCity = document.getElementById('from-city-input').value;
+            const toCity = document.getElementById('to-city-input').value;
+            const startDate = document.getElementById('departure-date').value;
+            const endDate = document.getElementById('return-date').value;
+
+            const searchStatus = document.getElementById('search-status');
+            const progressBar = document.getElementById('search-progress');
+            const progressText = document.getElementById('search-progress-text');
+            const statusText = document.getElementById('search-status-text');
+
+            searchStatus.classList.add('active');
+            
+            const steps = [
+                { progress: 10, text: '📅 读取日期范围...' },
+                { progress: 25, text: '🌍 绑定北京时间...' },
+                { progress: 40, text: '🔗 连接多平台API...' },
+                { progress: 55, text: '📊 价格数据同步完成' },
+                { progress: 70, text: '📅 日期筛选中...' },
+                { progress: 85, text: '🔒 价格区间强制筛选...' },
+                { progress: 100, text: '✨ 抓取特惠航班完成！' }
+            ];
+
+            for (const step of steps) {
+                await new Promise(resolve => setTimeout(resolve, 400));
+                progressBar.style.width = step.progress + '%';
+                progressText.textContent = step.text;
+            }
+
+            statusText.textContent = '✅ 搜索完成！';
+
+            let candidateFlights = mockFlightDatabase.filter(f => 
+                f.from === fromCity && f.to === toCity
+            );
+            if (candidateFlights.length === 0) {
+                candidateFlights = mockFlightDatabase;
+            }
+
+            const validFlights = [];
+            for (const flight of candidateFlights) {
+                const prices = fetchPromotionalPrices(flight);
+                const allPrices = [prices.priceCtrip, prices.priceFliggy, prices.priceMeituan, prices.priceQunar];
+                const validPrices = allPrices.filter(p => p >= targetMinPrice && p <= targetMaxPrice);
+                
+                if (validPrices.length > 0) {
+                    flight.priceData = prices;
+                    validFlights.push(flight);
+                }
+            }
+
+            if (validFlights.length === 0) {
+                setTimeout(() => {
+                    searchStatus.classList.remove('active');
+                    alert('💸 暂无符合价格区间的航班！');
+                }, 500);
+                return;
+            }
+
+            validFlights.sort((a, b) => {
+                const getMinPrice = (f) => Math.min(f.priceData.priceCtrip, f.priceData.priceFliggy, f.priceData.priceMeituan, f.priceData.priceQunar);
+                return getMinPrice(a) - getMinPrice(b);
+            });
+
+            const topFlights = validFlights.slice(0, 10);
+            flights = [];
+
+            const dateRange = [];
+            const currentDate = new Date(startDate);
+            const endDateObj = new Date(endDate);
+            
+            while (currentDate <= endDateObj) {
+                const year = currentDate.getFullYear();
+                const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+                const day = String(currentDate.getDate()).padStart(2, '0');
+                dateRange.push(`${year}-${month}-${day}`);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            topFlights.forEach((flight, index) => {
+                setTimeout(() => {
+                    const prices = flight.priceData;
+                    const dateIndex = index % dateRange.length;
+                    const flightDate = dateRange[dateIndex];
+
+                    const showCtrip = document.getElementById('toggle-ctrip').checked && prices.priceCtrip >= targetMinPrice && prices.priceCtrip <= targetMaxPrice;
+                    const showFliggy = document.getElementById('toggle-fliggy').checked && prices.priceFliggy >= targetMinPrice && prices.priceFliggy <= targetMaxPrice;
+                    const showMeituan = document.getElementById('toggle-meituan').checked && prices.priceMeituan >= targetMinPrice && prices.priceMeituan <= targetMaxPrice;
+                    const showQunar = document.getElementById('toggle-qunar').checked && prices.priceQunar >= targetMinPrice && prices.priceQunar <= targetMaxPrice;
+
+                    const newFlight = {
+                        id: Date.now() + index,
+                        from: flight.from,
+                        to: flight.to,
+                        date: flightDate,
+                        airline: flight.airline + ' ' + flight.flightNo,
+                        departureTime: flight.times[0],
+                        arrivalTime: flight.times[1],
+                        duration: flight.duration,
+                        priceCtrip: showCtrip ? prices.priceCtrip : 0,
+                        priceFliggy: showFliggy ? prices.priceFliggy : 0,
+                        priceMeituan: showMeituan ? prices.priceMeituan : 0,
+                        priceQunar: showQunar ? prices.priceQunar : 0,
+                        isRecommended: true
+                    };
+
+                    flights.push(newFlight);
+                    renderFlights();
+                    updateStatistics();
+                }, index * 150);
+            });
+
+            setTimeout(() => {
+                searchStatus.classList.remove('active');
+            }, 500);
+        }
+
+        function renderFlights() {
+            const listContainer = document.getElementById('flight-list');
+            
+            if (flights.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">✈️</div>
+                        <div class="empty-text">暂无航班数据</div>
+                        <div class="empty-hint">点击上方【抓取特惠航班】按钮开始搜索</div>
+                    </div>
+                `;
+                return;
+            }
+
+            listContainer.innerHTML = flights.map((flight, index) => {
+                const platforms = [];
+                if (flight.priceCtrip > 0) platforms.push({ name: '携程', price: flight.priceCtrip, icon: '🛫' });
+                if (flight.priceFliggy > 0) platforms.push({ name: '飞猪', price: flight.priceFliggy, icon: '🐷' });
+                if (flight.priceMeituan > 0) platforms.push({ name: '美团', price: flight.priceMeituan, icon: '🦘' });
+                if (flight.priceQunar > 0) platforms.push({ name: '去哪儿', price: flight.priceQunar, icon: '🔍' });
+
+                const minPrice = Math.min(...platforms.map(p => p.price));
+
+                return `
+                    <div class="flight-card">
+                        <div class="flight-header">
+                            <div class="flight-route">${flight.from} → ${flight.to}</div>
+                            <div class="flight-date">📅 ${flight.date}</div>
+                        </div>
+                        <div class="flight-info">
+                            <div class="flight-airline">✈️ ${flight.airline}</div>
+                            <div class="flight-time">
+                                🛫 ${flight.departureTime} → 🛬 ${flight.arrivalTime}
+                                <span style="margin-left: 12px; color: #94a3b8;">${flight.duration}</span>
+                            </div>
+                        </div>
+                        <div class="platform-prices">
+                            ${platforms.map(p => `
+                                <div class="platform-price" onclick="alert('跳转至${p.name}订票')">
+                                    <div style="font-size: 12px; color: #94a3b8; margin-bottom: 6px;">${p.icon} ${p.name}</div>
+                                    <div class="platform-value" style="${p.price === minPrice ? 'color: #22c55e;' : ''}">¥${p.price}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="flight-actions">
+                            <button class="action-btn favorite" onclick="toggleFavorite(${flight.id})">⭐ 收藏</button>
+                            <button class="action-btn delete" onclick="deleteFlight(${flight.id})">🗑️ 删除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStatistics() {
+            if (flights.length === 0) {
+                document.getElementById('stat-flight-count').textContent = '0';
+                document.getElementById('stat-min-price').textContent = '-';
+                document.getElementById('stat-avg-price').textContent = '-';
+                document.getElementById('stat-best-platform').textContent = '-';
+                document.getElementById('actual-min-price').textContent = '-';
+                document.getElementById('actual-avg-price').textContent = '-';
+                document.getElementById('price-diff').textContent = '-';
+                document.getElementById('price-status').textContent = '-';
+                document.getElementById('achievement-rate').textContent = '-';
+                return;
+            }
+
+            let minPrice = Infinity;
+            let totalPrice = 0;
+            let count = 0;
+            let platformCounts = { ctrip: 0, fliggy: 0, meituan: 0, qunar: 0 };
+            let platformPrices = { ctrip: 0, fliggy: 0, meituan: 0, qunar: 0 };
+
+            flights.forEach(flight => {
+                const prices = [flight.priceCtrip, flight.priceFliggy, flight.priceMeituan, flight.priceQunar].filter(p => p > 0);
+                if (prices.length > 0) {
+                    const flightMin = Math.min(...prices);
+                    if (flightMin < minPrice) minPrice = flightMin;
+                    
+                    prices.forEach(p => {
+                        totalPrice += p;
+                        count++;
+                    });
+
+                    if (flight.priceCtrip > 0) { platformCounts.ctrip++; platformPrices.ctrip += flight.priceCtrip; }
+                    if (flight.priceFliggy > 0) { platformCounts.fliggy++; platformPrices.fliggy += flight.priceFliggy; }
+                    if (flight.priceMeituan > 0) { platformCounts.meituan++; platformPrices.meituan += flight.priceMeituan; }
+                    if (flight.priceQunar > 0) { platformCounts.qunar++; platformPrices.qunar += flight.priceQunar; }
+                }
+            });
+
+            const avgPrice = count > 0 ? Math.round(totalPrice / count) : 0;
+
+            let bestPlatform = '-';
+            let bestAvg = Infinity;
+            Object.keys(platformPrices).forEach(p => {
+                if (platformCounts[p] > 0) {
+                    const avg = platformPrices[p] / platformCounts[p];
+                    if (avg < bestAvg) {
+                        bestAvg = avg;
+                        bestPlatform = { ctrip: '携程', fliggy: '飞猪', meituan: '美团', qunar: '去哪儿' }[p];
+                    }
+                }
+            });
+
+            document.getElementById('stat-flight-count').textContent = flights.length;
+            document.getElementById('stat-min-price').textContent = minPrice !== Infinity ? `¥${minPrice}` : '-';
+            document.getElementById('stat-avg-price').textContent = avgPrice > 0 ? `¥${avgPrice}` : '-';
+            document.getElementById('stat-best-platform').textContent = bestPlatform;
+
+            document.getElementById('actual-min-price').textContent = minPrice !== Infinity ? `¥${minPrice}` : '-';
+            document.getElementById('actual-avg-price').textContent = avgPrice > 0 ? `¥${avgPrice}` : '-';
+
+            const diff = minPrice !== Infinity ? minPrice - targetMinPrice : 0;
+            const diffElement = document.getElementById('price-diff');
+            if (diff < 0) {
+                diffElement.textContent = `¥${Math.abs(diff)}`;
+                diffElement.className = 'price-value safe';
+            } else if (diff === 0) {
+                diffElement.textContent = '¥0';
+                diffElement.className = 'price-value';
+            } else {
+                diffElement.textContent = `¥${diff}`;
+                diffElement.className = 'price-value danger';
+            }
+
+            const statusElement = document.getElementById('price-status');
+            if (minPrice <= targetMaxPrice && minPrice >= targetMinPrice) {
+                statusElement.textContent = '✅ 区间内';
+                statusElement.className = 'price-value safe';
+            } else if (minPrice < targetMinPrice) {
+                statusElement.textContent = '🎉 低于目标';
+                statusElement.className = 'price-value safe';
+            } else {
+                statusElement.textContent = '⚠️ 超预算';
+                statusElement.className = 'price-value danger';
+            }
+
+            const rate = targetMaxPrice > 0 ? Math.round((1 - (minPrice - targetMinPrice) / (targetMaxPrice - targetMinPrice)) * 100) : 0;
+            const rateElement = document.getElementById('achievement-rate');
+            rateElement.textContent = `${rate}%`;
+            if (rate >= 80) {
+                rateElement.style.color = '#22c55e';
+            } else if (rate >= 50) {
+                rateElement.style.color = '#f59e0b';
+            } else {
+                rateElement.style.color = '#ef4444';
+            }
+        }
+
+        function toggleFavorite(id) {
+            const flight = flights.find(f => f.id === id);
+            if (flight) {
+                flight.isFavorite = !flight.isFavorite;
+                alert(flight.isFavorite ? '⭐ 已收藏该航班' : '💔 已取消收藏');
+            }
+        }
+
+        function deleteFlight(id) {
+            flights = flights.filter(f => f.id !== id);
+            renderFlights();
+            updateStatistics();
+        }
+
+        document.getElementById('oneway-btn').addEventListener('click', function() {
+            document.getElementById('oneway-btn').classList.add('active');
+            document.getElementById('roundtrip-btn').classList.remove('active');
+        });
+
+        document.getElementById('roundtrip-btn').addEventListener('click', function() {
+            document.getElementById('roundtrip-btn').classList.add('active');
+            document.getElementById('oneway-btn').classList.remove('active');
+        });
+
+        setupCitySelectors();
+        renderFlights();
+        updateStatistics();
+    </script>
+</body>
+</html>

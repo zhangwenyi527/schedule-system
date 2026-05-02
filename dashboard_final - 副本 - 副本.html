@@ -1,0 +1,5081 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📅 日程管理系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bmob-js-sdk@2.0.10/dist/bmob.min.js"></script>
+    <style>
+        /* 登录/注册界面样式 */
+        #loginBox {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 30px;
+            background: rgba(36, 16, 71, 0.95);
+            border-radius: 15px;
+            border: 1px solid #5b21b6;
+            box-shadow: 0 10px 40px rgba(124, 58, 237, 0.3);
+        }
+
+        #loginBox h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #a855f7;
+            font-size: 24px;
+        }
+
+        #loginBox input {
+            width: 100%;
+            margin: 10px 0;
+            padding: 12px 15px;
+            border: 1px solid #5b21b6;
+            border-radius: 8px;
+            background: rgba(36, 16, 71, 0.6);
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #loginBox input:focus {
+            border-color: #a855f7;
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+        }
+
+        #loginBox input::placeholder {
+            color: #8b5cf6;
+        }
+
+        .login-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        #loginBox button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        #loginBox button:first-child {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            color: white;
+        }
+
+        #loginBox button:last-child {
+            background: rgba(36, 16, 71, 0.8);
+            color: #a855f7;
+            border: 1px solid #5b21b6;
+        }
+
+        #loginBox button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(124, 58, 237, 0.4);
+        }
+
+        .logout-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            border: 1px solid #ef4444;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: #c4b5fd;
+            font-size: 14px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #0f0520 0%, #1a0a2e 50%, #241047 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(36, 16, 71, 0.8);
+            border-radius: 15px;
+            border: 1px solid #5b21b6;
+        }
+
+        .header-left {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .header-title {
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #a855f7, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .current-time {
+            font-size: 14px;
+            color: #8b5cf6;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .time-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .filter-btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            color: white;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4);
+        }
+
+        .filter-btn:not(.active) {
+            background: rgba(36, 16, 71, 0.8);
+            color: #c4b5fd;
+            border: 1px solid #5b21b6;
+        }
+
+        .filter-btn:hover:not(.active) {
+            background: rgba(45, 20, 90, 0.9);
+            transform: translateY(-2px);
+        }
+
+        .card {
+            background: rgba(36, 16, 71, 0.9);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid #5b21b6;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .row-full {
+            margin-bottom: 20px;
+        }
+
+        .row-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .row-left {
+            grid-column: 1 / 2;
+        }
+
+        .row-right {
+            grid-column: 2 / 3;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .kpi-card {
+            background: rgba(45, 20, 90, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            border-color: #7c3aed;
+        }
+
+        .kpi-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+            background: linear-gradient(135deg, #a855f7, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            color: #8b5cf6;
+            margin-bottom: 8px;
+        }
+
+        .kpi-change {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            display: inline-block;
+            font-weight: 600;
+        }
+
+        .kpi-change.up {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .kpi-change.down {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .view-switch-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .view-switch-btn {
+            padding: 10px 24px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            background: rgba(36, 16, 71, 0.6);
+            color: #c4b5fd;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .view-switch-btn:hover {
+            background: rgba(45, 20, 90, 0.8);
+            border-color: #7c3aed;
+        }
+
+        .view-switch-btn.active {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            border-color: #a855f7;
+            color: white;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+        }
+
+        .status-filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .status-filter-btn {
+            padding: 8px 16px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            background: rgba(36, 16, 71, 0.6);
+            color: #c4b5fd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .status-filter-btn.active {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            border-color: #a855f7;
+            color: white;
+        }
+
+        .status-filter-btn:hover:not(.active) {
+            background: rgba(45, 20, 90, 0.8);
+        }
+
+        .week-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .week-tab {
+            padding: 10px 18px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            background: rgba(36, 16, 71, 0.6);
+            color: #c4b5fd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .week-tab.active {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            border-color: #a855f7;
+            color: white;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+        }
+
+        .week-tab.today {
+            border: 2px solid #f59e0b;
+            position: relative;
+        }
+
+        .week-tab.today::after {
+            content: '今天';
+            position: absolute;
+            top: -10px;
+            right: -5px;
+            background: #f59e0b;
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .week-tab:hover:not(.active) {
+            background: rgba(45, 20, 90, 0.8);
+            border-color: #7c3aed;
+        }
+
+        .status-legend {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #8b5cf6;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.completed { background: #10b981; }
+        .legend-dot.current { background: #f59e0b; }
+        .legend-dot.pending { background: #7c3aed; }
+        .legend-dot.incomplete { background: #ef4444; }
+
+        .schedule-list {
+            max-height: 380px;
+            overflow-y: auto;
+        }
+
+        .schedule-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .schedule-list::-webkit-scrollbar-track {
+            background: rgba(45, 20, 90, 0.5);
+            border-radius: 3px;
+        }
+
+        .schedule-list::-webkit-scrollbar-thumb {
+            background: #7c3aed;
+            border-radius: 3px;
+        }
+
+        .schedule-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: rgba(45, 20, 90, 0.6);
+            border-radius: 10px;
+            border-left: 4px solid #7c3aed;
+            transition: all 0.3s ease;
+        }
+
+        .schedule-item:hover {
+            background: rgba(45, 20, 90, 0.9);
+            transform: translateX(5px);
+        }
+
+        .schedule-item.current {
+            border-left: 4px solid #f59e0b;
+            background: rgba(245, 158, 11, 0.15);
+            animation: currentPulse 2s infinite;
+        }
+
+        @keyframes currentPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+        }
+
+        .schedule-time {
+            font-size: 16px;
+            font-weight: bold;
+            color: #a855f7;
+            min-width: 140px;
+        }
+
+        .schedule-content {
+            font-size: 14px;
+            color: #c4b5fd;
+            flex: 1;
+        }
+
+        .schedule-status {
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .schedule-status.completed {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .schedule-status.pending {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .schedule-status.incomplete {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .schedule-status.current {
+            background: rgba(245, 158, 11, 0.3);
+            color: #f59e0b;
+            border: 1px solid #f59e0b;
+        }
+
+        .progress-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .module2-card .progress-grid {
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .progress-card {
+            background: rgba(45, 20, 90, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            text-align: center;
+        }
+
+        .progress-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #c4b5fd;
+            margin-bottom: 15px;
+        }
+
+        .progress-values {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: #8b5cf6;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(45, 20, 90, 0.6);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7c3aed, #a855f7);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-percent {
+            font-size: 24px;
+            font-weight: bold;
+            color: #10b981;
+            margin-top: 10px;
+        }
+
+        .time-range-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .time-btn {
+            padding: 8px 16px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            background: rgba(36, 16, 71, 0.6);
+            color: #c4b5fd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .time-btn.active {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            border-color: #a855f7;
+            color: white;
+        }
+
+        .time-btn:hover:not(.active) {
+            background: rgba(45, 20, 90, 0.8);
+        }
+
+        .summary-bar {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(45, 20, 90, 0.6);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .summary-item {
+            text-align: center;
+        }
+
+        .summary-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #a855f7;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: #8b5cf6;
+        }
+
+        .improvement-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .improvement-table th, .improvement-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .improvement-table th {
+            background: rgba(45, 20, 90, 0.6);
+            color: #c4b5fd;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .improvement-table td {
+            color: #c4b5fd;
+            font-size: 13px;
+        }
+
+        .improvement-table input, .improvement-table select {
+            width: 100%;
+            padding: 6px;
+            background: rgba(20, 5, 32, 0.8);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 6px;
+            color: #c4b5fd;
+            font-size: 13px;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-not-started {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .status-in-progress {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .status-resolved {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 320px;
+        }
+
+        .reward-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .reward-card {
+            background: rgba(45, 20, 90, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            text-align: center;
+        }
+
+        .reward-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #c4b5fd;
+            margin-bottom: 10px;
+        }
+
+        .reward-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+
+        .reward-value.positive {
+            color: #10b981;
+        }
+
+        .reward-value.negative {
+            color: #ef4444;
+        }
+
+        .reward-value.neutral {
+            color: #f59e0b;
+        }
+
+        .reward-subtitle {
+            font-size: 12px;
+            color: #8b5cf6;
+        }
+
+        .record-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .record-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .record-list::-webkit-scrollbar-track {
+            background: rgba(45, 20, 90, 0.5);
+            border-radius: 3px;
+        }
+
+        .record-list::-webkit-scrollbar-thumb {
+            background: #7c3aed;
+            border-radius: 3px;
+        }
+
+        .record-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: rgba(45, 20, 90, 0.6);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .record-desc {
+            font-size: 13px;
+            color: #c4b5fd;
+        }
+
+        .record-date {
+            font-size: 12px;
+            color: #8b5cf6;
+        }
+
+        .remark-section {
+            margin-top: 15px;
+        }
+
+        .remark-input {
+            width: 100%;
+            min-height: 80px;
+            background: rgba(20, 5, 32, 0.8);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            color: #c4b5fd;
+            font-size: 13px;
+            resize: vertical;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #8b5cf6;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: rgba(36, 16, 71, 0.98);
+            border: 2px solid rgba(124, 58, 237, 0.4);
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: #f59e0b;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .form-select, .form-input, .form-textarea {
+            width: 100%;
+            background: rgba(20, 10, 38, 0.9);
+            border: 1px solid rgba(124, 58, 237, 0.4);
+            border-radius: 10px;
+            padding: 12px;
+            color: #e2e8f0;
+            font-size: 14px;
+        }
+
+        .form-textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .reason-tags {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .reason-tag-option {
+            padding: 10px 16px;
+            border: 1px solid rgba(124, 58, 237, 0.4);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+        }
+
+        .reason-tag-option:hover {
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .reason-tag-option.selected {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: rgba(239, 68, 68, 0.6);
+            color: #ef4444;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 24px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            border: none;
+            border-radius: 12px;
+            padding: 12px 28px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary {
+            background: rgba(51, 65, 85, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            color: #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 28px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover, .btn-secondary:hover {
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 1024px) {
+            .row-split {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi-grid, .progress-grid, .reward-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .kpi-grid, .progress-grid, .reward-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 月视图日历样式 */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 5px;
+            margin-bottom: 10px;
+        }
+
+        .calendar-nav-btn {
+            background: transparent;
+            border: none;
+            color: #c4b5fd;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .calendar-nav-btn:hover {
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .calendar-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #f59e0b;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+
+        .calendar-title:hover {
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .calendar-right-controls {
+            display: flex;
+            gap: 4px;
+        }
+
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 8px;
+            padding: 0 2px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: #8b5cf6;
+            padding: 8px 0;
+        }
+
+        .weekday.weekend {
+            color: #f97316;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            padding: 0 2px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            background: rgba(45, 20, 90, 0.4);
+            border-radius: 8px;
+            padding: 6px;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            transition: all 0.2s ease;
+            min-height: 75px;
+        }
+
+        .calendar-day:hover {
+            background: rgba(124, 58, 237, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .calendar-day.other-month {
+            opacity: 0.4;
+        }
+
+        .calendar-day.today {
+            background: rgba(245, 158, 11, 0.2);
+            border: 2px solid #f59e0b;
+        }
+
+        .calendar-day.selected {
+            background: rgba(124, 58, 237, 0.5);
+        }
+
+        .calendar-day-number {
+            font-size: 15px;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 3px;
+        }
+
+        .calendar-day.today .calendar-day-number {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .calendar-day-lunar {
+            font-size: 10px;
+            color: #8b5cf6;
+            margin-bottom: 2px;
+        }
+
+        .calendar-day-holiday {
+            font-size: 10px;
+            color: #10b981;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .calendar-day-weeknum {
+            font-size: 9px;
+            color: #4b5563;
+            position: absolute;
+            top: 4px;
+            left: 4px;
+        }
+
+        .calendar-holiday-badge {
+            background: rgba(16, 185, 129, 0.8);
+            color: white;
+            font-size: 9px;
+            padding: 1px 5px;
+            border-radius: 10px;
+            font-weight: 700;
+            position: absolute;
+            top: 3px;
+            right: 3px;
+        }
+
+        .calendar-schedule-items {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            width: 100%;
+            margin-top: auto;
+        }
+
+        .calendar-schedule-item {
+            font-size: 9px;
+            padding: 1px 4px;
+            border-radius: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: white;
+            font-weight: 600;
+        }
+
+        .schedule-item-study { background: rgba(124, 58, 237, 0.8); }
+        .schedule-item-work { background: rgba(245, 158, 11, 0.8); }
+        .schedule-item-life { background: rgba(16, 185, 129, 0.8); }
+        .schedule-item-eat { background: rgba(239, 68, 68, 0.8); }
+        .schedule-item-sport { background: rgba(6, 182, 212, 0.8); }
+
+        .schedule-item-completed {
+            opacity: 0.5;
+            background: rgba(107, 114, 128, 0.6);
+        }
+
+        .calendar-footer-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 12px 8px;
+            background: rgba(20, 10, 38, 0.6);
+            border-radius: 0 0 12px 12px;
+            margin: 0 -12px -12px -12px;
+        }
+
+        .calendar-footer-tab {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            color: #8b5cf6;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .calendar-footer-tab:hover {
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .calendar-footer-tab.active {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .floating-add-btn {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 28px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.6);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .floating-add-btn:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(124, 58, 237, 0.8);
+        }
+
+        .floating-add-btn.dragging {
+            cursor: grabbing;
+            opacity: 0.8;
+            transform: scale(1.1);
+        }
+
+        /* 日程列表模态框样式 */
+        .schedule-list-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2500;
+        }
+
+        .schedule-list-modal.show {
+            display: flex;
+        }
+
+        .schedule-list-content {
+            background: linear-gradient(135deg, #150b27, #1e1240);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .schedule-list-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .schedule-list-close {
+            background: transparent;
+            border: none;
+            color: #8b5cf6;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+
+        .schedule-list-date {
+            color: #e2e8f0;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .schedule-list-body {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .schedule-item {
+            background: rgba(45, 20, 90, 0.4);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+
+        .schedule-item-check {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #7c3aed;
+            border-radius: 50%;
+            margin-right: 12px;
+            cursor: pointer;
+        }
+
+        .schedule-item-info {
+            flex: 1;
+        }
+
+        .schedule-item-name {
+            color: #e2e8f0;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .schedule-item-time {
+            color: #8b5cf6;
+            font-size: 14px;
+        }
+
+        .schedule-item-arrow {
+            color: #8b5cf6;
+            font-size: 18px;
+        }
+
+        .schedule-item-delete {
+            background: transparent;
+            border: none;
+            color: #ef4444;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            opacity: 0.7;
+        }
+
+        .schedule-item-delete:hover {
+            background: rgba(239, 68, 68, 0.1);
+            opacity: 1;
+            transform: scale(1.1);
+        }
+
+        .schedule-list-floating {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* 新建日程模态框样式 */
+        .new-schedule-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 2600;
+        }
+
+        .new-schedule-modal.show {
+            display: flex;
+        }
+
+        .new-schedule-content {
+            background: linear-gradient(135deg, #150b27, #1e1240);
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 500px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .new-schedule-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .new-schedule-tab {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            color: #8b5cf6;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 20px;
+        }
+
+        .new-schedule-tab.active {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .new-schedule-input-area {
+            padding: 20px;
+        }
+
+        .new-schedule-title {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #e2e8f0;
+            font-size: 18px;
+            padding: 8px 0;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .new-schedule-note {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #8b5cf6;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            min-height: 60px;
+        }
+
+        .new-schedule-toolbar {
+            display: flex;
+            gap: 16px;
+            padding: 16px 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .new-schedule-tool {
+            width: 40px;
+            height: 40px;
+            background: rgba(124, 58, 237, 0.2);
+            border: none;
+            border-radius: 50%;
+            color: #f59e0b;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .new-schedule-preview {
+            padding: 12px 20px;
+            color: #8b5cf6;
+            font-size: 14px;
+        }
+
+        .new-schedule-footer {
+            display: flex;
+            gap: 12px;
+            padding: 16px 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .new-schedule-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(107, 114, 128, 0.2);
+            color: #8b5cf6;
+        }
+
+        .new-schedule-btn.primary {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+        }
+
+        /* 新建日程时间选择样式 */
+        .new-schedule-time-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2700;
+        }
+
+        .new-schedule-time-modal.show {
+            display: flex;
+        }
+
+        .new-schedule-time-content {
+            background: linear-gradient(135deg, #150b27, #1e1240);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 450px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .time-picker-tabs {
+            display: flex;
+            gap: 8px;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .time-picker-tab {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            background: transparent;
+            color: #8b5cf6;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 10px;
+        }
+
+        .time-picker-tab.active {
+            color: #f59e0b;
+        }
+
+        .time-picker-calendar {
+            padding: 16px;
+        }
+
+        .time-picker-calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .time-picker-nav {
+            background: transparent;
+            border: none;
+            color: #8b5cf6;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .time-picker-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            color: #8b5cf6;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .time-picker-calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 16px;
+        }
+
+        .time-picker-day {
+            aspect-ratio: 1;
+            background: transparent;
+            border: none;
+            border-radius: 50%;
+            color: #e2e8f0;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .time-picker-day.today {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+        }
+
+        .time-picker-bottom {
+            padding: 16px 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .time-picker-all-day {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            color: #8b5cf6;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .switch-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(107, 114, 128, 0.3);
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .switch-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .switch-slider {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+        }
+
+        input:checked + .switch-slider:before {
+            transform: translateX(24px);
+        }
+
+        .time-picker-wheel-container {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .time-picker-wheel {
+            flex: 1;
+            background: rgba(124, 58, 237, 0.1);
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .time-picker-wheel-label {
+            color: #8b5cf6;
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .time-picker-wheel-selector {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .time-picker-wheel-item {
+            padding: 8px 12px;
+            background: transparent;
+            border: none;
+            color: #8b5cf6;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .time-picker-wheel-item.selected {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .time-picker-divider {
+            color: #8b5cf6;
+            font-size: 20px;
+        }
+
+        .time-picker-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .time-picker-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(107, 114, 128, 0.2);
+            color: #8b5cf6;
+        }
+
+        .time-picker-btn.primary {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+        }
+
+        /* 提醒选择模态框样式 */
+        .reminder-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2800;
+        }
+
+        .reminder-modal.show {
+            display: flex;
+        }
+
+        .reminder-content {
+            background: linear-gradient(135deg, #150b27, #1e1240);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .reminder-title {
+            color: #f59e0b;
+            font-size: 18px;
+            font-weight: 700;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .reminder-options {
+            padding: 0 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .reminder-option {
+            padding: 16px;
+            color: #8b5cf6;
+            cursor: pointer;
+            border-radius: 8px;
+            margin-bottom: 4px;
+        }
+
+        .reminder-option.selected {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .reminder-buttons {
+            display: flex;
+            gap: 12px;
+            padding: 16px 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .reminder-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(107, 114, 128, 0.2);
+            color: #8b5cf6;
+        }
+
+        .reminder-btn.primary {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+        }
+
+        /* 项目分类选择模态框样式 */
+        .category-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2900;
+        }
+
+        .category-modal.show {
+            display: flex;
+        }
+
+        .category-content {
+            background: linear-gradient(135deg, #150b27, #1e1240);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .category-title {
+            color: #f59e0b;
+            font-size: 18px;
+            font-weight: 700;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .category-options {
+            padding: 0 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .category-option {
+            padding: 16px;
+            color: #8b5cf6;
+            cursor: pointer;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .category-option.selected {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .category-new {
+            padding: 12px 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .category-new-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(124, 58, 237, 0.2);
+            color: #8b5cf6;
+        }
+
+        .category-buttons {
+            display: flex;
+            gap: 12px;
+            padding: 16px 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .category-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(107, 114, 128, 0.2);
+            color: #8b5cf6;
+        }
+
+        .category-btn.primary {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+        }
+
+        /* 年月选择器样式 */
+        .year-picker-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .year-picker-modal.show {
+            display: flex;
+        }
+
+        .year-picker-content {
+            background: linear-gradient(135deg, #150b27, #1e1240);
+            border-radius: 16px;
+            padding: 24px;
+            min-width: 320px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            box-shadow: 0 8px 32px rgba(124, 58, 237, 0.3);
+        }
+
+        .year-picker-title {
+            color: #f59e0b;
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .year-picker-scroll-container {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .year-picker-scroll {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .year-picker-options {
+            height: 200px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .year-picker-option {
+            padding: 12px 16px;
+            text-align: center;
+            color: #8b5cf6;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+        }
+
+        .year-picker-option:hover {
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .year-picker-option.selected {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .year-picker-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .year-picker-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .year-picker-cancel {
+            background: rgba(107, 114, 128, 0.3);
+            color: #8b5cf6;
+        }
+
+        .year-picker-cancel:hover {
+            background: rgba(107, 114, 128, 0.5);
+        }
+
+        .year-picker-confirm {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+        }
+
+        .year-picker-confirm:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+
+        /* 模块2布局样式 */
+        .module2-card {
+            min-height: 280px;
+            max-height: 400px;
+        }
+
+        .module2-card .card-header {
+            padding: 15px 25px;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .module2-layout {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .module2-card .my-project-sidebar {
+            padding-right: 16px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .module2-card .sidebar-title {
+            font-size: 16px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+        }
+
+        .module2-card .project-item {
+            padding: 10px 12px;
+            margin-bottom: 4px;
+        }
+
+        .module2-card .project-icon {
+            width: 28px;
+            height: 28px;
+            font-size: 16px;
+        }
+
+        .module2-card .project-name {
+            font-size: 14px;
+        }
+
+        .module2-card .sidebar-footer {
+            padding-top: 12px;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        .module2-card .sidebar-btn {
+            padding: 10px 14px;
+            font-size: 14px;
+        }
+
+        .module2-card .dimension-cards {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 300px;
+            padding-right: 8px;
+        }
+
+        .module2-card .progress-card {
+            padding: 15px;
+        }
+
+        .module2-card .progress-title {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .module2-card .progress-values {
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .module2-card .progress-bar {
+            height: 10px;
+            margin-top: 8px;
+        }
+
+        .module2-card .progress-percent {
+            font-size: 20px;
+            margin-top: 8px;
+        }
+
+        /* 自定义滚动条样式 */
+        .module2-card .dimension-cards::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .module2-card .dimension-cards::-webkit-scrollbar-track {
+            background: rgba(45, 20, 90, 0.3);
+            border-radius: 3px;
+        }
+
+        .module2-card .dimension-cards::-webkit-scrollbar-thumb {
+            background: rgba(124, 58, 237, 0.6);
+            border-radius: 3px;
+        }
+
+        /* 视图切换过渡效果 */
+        .week-tabs,
+        .schedule-list,
+        .month-view-container {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .month-view-container {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        .month-view-container[style*="display: block"] {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 模块3月视图日历样式 - 完全复用模块6的样式 */
+        .month-view-container {
+            /* 不需要额外的样式类，直接复用模块6的样式 */
+        }
+
+        .my-project-sidebar {
+            width: 240px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(124, 58, 237, 0.2);
+            padding-right: 16px;
+        }
+
+        .sidebar-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f59e0b;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .project-list {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 16px;
+            max-height: 200px;
+        }
+
+        .module2-card .project-list {
+            max-height: 180px;
+        }
+
+        /* 项目列表滚动条 */
+        .project-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .project-list::-webkit-scrollbar-track {
+            background: rgba(45, 20, 90, 0.3);
+            border-radius: 3px;
+        }
+
+        .project-list::-webkit-scrollbar-thumb {
+            background: rgba(124, 58, 237, 0.6);
+            border-radius: 3px;
+        }
+
+        .project-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 4px;
+        }
+
+        .project-item:hover {
+            background: rgba(124, 58, 237, 0.2);
+        }
+
+        .project-item.active {
+            background: rgba(124, 58, 237, 0.3);
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            animation: projectSelected 0.6s ease-in-out;
+        }
+
+        @keyframes projectSelected {
+            0%, 100% { box-shadow: 0 0 0 rgba(124, 58, 237, 0); }
+            50% { box-shadow: 0 0 16px rgba(124, 58, 237, 0.5); }
+        }
+
+        .project-icon {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .project-name {
+            color: #e2e8f0;
+            font-size: 14px;
+            font-weight: 500;
+            flex: 1;
+        }
+
+        .sidebar-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+            padding-top: 12px;
+        }
+
+        .sidebar-btn {
+            width: 100%;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(124, 58, 237, 0.2);
+            color: #8b5cf6;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-btn:hover {
+            background: rgba(124, 58, 237, 0.3);
+        }
+
+        .sidebar-btn.primary {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+        }
+
+        .sidebar-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+
+        .dimension-cards {
+            flex: 1;
+        }
+
+        /* 管理项目弹窗样式 */
+        .manage-project-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+        }
+
+        .manage-project-modal.show {
+            display: flex;
+        }
+
+        .manage-project-content {
+            background: linear-gradient(135deg, #150b27, #1e1240);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 450px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .manage-project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .manage-project-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #f59e0b;
+        }
+
+        .manage-project-close {
+            background: transparent;
+            border: none;
+            color: #8b5cf6;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .manage-project-list {
+            flex: 1;
+            padding: 16px 20px;
+            overflow-y: auto;
+        }
+
+        .manage-project-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(45, 20, 90, 0.4);
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .manage-project-icon {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 18px;
+        }
+
+        .manage-project-name {
+            flex: 1;
+            color: #e2e8f0;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .manage-project-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .manage-project-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .manage-project-btn.rename {
+            background: rgba(124, 58, 237, 0.2);
+            color: #8b5cf6;
+        }
+
+        .manage-project-btn.delete {
+            background: rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+
+        .manage-project-footer {
+            padding: 12px 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .new-project-link {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            background: rgba(124, 58, 237, 0.2);
+            color: #f59e0b;
+            transition: all 0.3s ease;
+        }
+
+        .new-project-link:hover {
+            background: rgba(124, 58, 237, 0.3);
+        }
+
+        /* 新建项目弹窗样式 */
+        .new-project-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 3100;
+        }
+
+        .new-project-modal.show {
+            display: flex;
+        }
+
+        .new-project-content {
+            background: linear-gradient(135deg, #150b27, #1e1240);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 420px;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+        }
+
+        .new-project-header {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .new-project-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #f59e0b;
+        }
+
+        .new-project-body {
+            padding: 0 20px 20px;
+        }
+
+        .new-project-input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(45, 20, 90, 0.4);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: 12px;
+            color: #e2e8f0;
+            font-size: 15px;
+            outline: none;
+            margin-bottom: 20px;
+        }
+
+        .new-project-section {
+            margin-bottom: 20px;
+        }
+
+        .new-project-section-title {
+            color: #8b5cf6;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+        }
+
+        .icon-option {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(124, 58, 237, 0.2);
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .icon-option:hover {
+            background: rgba(124, 58, 237, 0.4);
+            transform: scale(1.1);
+        }
+
+        .icon-option.selected {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            transform: scale(1.15);
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+        }
+
+        .color-option {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: white;
+            transform: scale(1.15);
+            box-shadow: 0 0 12px rgba(255,255,255,0.4);
+        }
+
+        .new-project-footer {
+            display: flex;
+            gap: 12px;
+            padding: 16px 20px;
+            border-top: 1px solid rgba(124, 58, 237, 0.2);
+        }
+
+        .new-project-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .new-project-btn.cancel {
+            background: rgba(107, 114, 128, 0.2);
+            color: #8b5cf6;
+        }
+
+        .new-project-btn.confirm {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- 登录/注册模块（默认显示） -->
+    <div id="loginBox">
+        <h2>用户登录</h2>
+        <input type="text" id="username" placeholder="账号/邮箱">
+        <input type="password" id="password" placeholder="密码">
+        <div class="login-buttons">
+            <button onclick="register()">注册</button>
+            <button onclick="login()">登录</button>
+        </div>
+    </div>
+
+    <!-- 主应用模块（登录后显示） -->
+    <div id="mainApp" style="display: none;">
+        <div class="container">
+            <!-- 模块1: 最顶部通栏 - 日程系统管理 -->
+            <div class="row-full">
+                <div class="header" style="margin-bottom: 0;">
+                    <div class="header-left">
+                        <div class="header-title">📅 日程系统管理</div>
+                        <div class="current-time">
+                            <span class="time-dot"></span>
+                            <span id="beijingTime">正在获取北京时间...</span>
+                        </div>
+                    </div>
+                    <div class="user-info">
+                        <span>欢迎，<span id="userName">用户</span></span>
+                        <button class="logout-btn" onclick="logout()">退出登录</button>
+                    </div>
+                    <div class="filter-section">
+                        <button class="filter-btn active" onclick="setFilter('today')">今日</button>
+                        <button class="filter-btn" onclick="setFilter('week')">本周</button>
+                        <button class="filter-btn" onclick="setFilter('month')">本月</button>
+                    </div>
+                </div>
+            </div>
+
+        <!-- 模块2: 模块1下方通栏 - 目标与实际完成率 -->
+        <div class="row-full">
+            <div class="card module2-card">
+                <div class="card-header">
+                    🎯 目标与实际完成率（五大维度）
+                </div>
+                <div class="module2-layout">
+                    <!-- 左侧：我的项目侧边栏 -->
+                    <div class="my-project-sidebar">
+                        <div class="sidebar-title">📁 我的项目</div>
+                        <div class="project-list" id="projectList">
+                        </div>
+                        <div class="sidebar-footer">
+                            <button class="sidebar-btn" onclick="openManageProject()">⚙️ 管理项目</button>
+                            <button class="sidebar-btn primary" onclick="openNewProject()">➕ 添加项目</button>
+                        </div>
+                    </div>
+                    <!-- 右侧：五大维度卡片 -->
+                    <div class="dimension-cards" id="progressGrid">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块3、4: 左右并排 -->
+        <div class="row-split">
+            <!-- 模块3: 左半区 - 日程管理 -->
+            <div class="card">
+                <div class="card-header">
+                    📋 日程管理（基础任务区）
+                </div>
+                <div class="view-switch-bar" id="viewSwitchBar">
+                    <button class="view-switch-btn" onclick="setModule3View('month', this)">本月</button>
+                    <button class="view-switch-btn" onclick="setModule3View('week', this)">本周</button>
+                    <button class="view-switch-btn active" onclick="setModule3View('today', this)">今</button>
+                </div>
+                <div class="status-filter-bar">
+                    <button class="status-filter-btn active" onclick="setStatusFilter('all')">全部</button>
+                    <button class="status-filter-btn" onclick="setStatusFilter('pending')">待办</button>
+                    <button class="status-filter-btn" onclick="setStatusFilter('current')">进行中</button>
+                    <button class="status-filter-btn" onclick="setStatusFilter('incomplete')">未完成</button>
+                    <button class="status-filter-btn" onclick="setStatusFilter('completed')">已完成</button>
+                </div>
+                <div class="week-tabs" id="weekTabs">
+                </div>
+                <div class="schedule-list" id="scheduleList">
+                </div>
+                <div class="month-view-container" id="monthViewContainer" style="display: none;">
+                    <!-- 模块3月视图日历 - 完全复用模块6的结构 -->
+                    <div class="calendar-header">
+                        <button class="calendar-nav-btn" onclick="module3PrevMonth()">‹</button>
+                        <button class="calendar-nav-btn" onclick="module3CalendarMenu()">☰</button>
+                        <div class="calendar-title" onclick="module3OpenYearMonthPicker()">
+                            <span id="module3CalendarYearMonth">2026.04</span>
+                        </div>
+                        <div class="calendar-right-controls">
+                            <button class="calendar-nav-btn" onclick="module3GoToToday()">今</button>
+                            <button class="calendar-nav-btn" onclick="module3CalendarSearch()">🔍</button>
+                            <button class="calendar-nav-btn" onclick="module3ToggleCategoryFilter()">🏷️</button>
+                            <button class="calendar-nav-btn" onclick="module3NextMonth()">›</button>
+                        </div>
+                    </div>
+
+                    <!-- 星期表头 -->
+                    <div class="calendar-weekdays">
+                        <div class="weekday weekend">日</div>
+                        <div class="weekday">一</div>
+                        <div class="weekday">二</div>
+                        <div class="weekday">三</div>
+                        <div class="weekday">四</div>
+                        <div class="weekday">五</div>
+                        <div class="weekday weekend">六</div>
+                    </div>
+
+                    <!-- 月历网格 -->
+                    <div class="calendar-grid" id="module3CalendarGrid">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模块4: 右半区 - 完成情况与改善跟踪 -->
+            <div class="card">
+                <div class="card-header">
+                    📊 完成情况与改善跟踪
+                </div>
+                <div class="time-range-buttons">
+                    <button class="time-btn active" onclick="setModule4Filter('day')">日</button>
+                    <button class="time-btn" onclick="setModule4Filter('week')">周</button>
+                    <button class="time-btn" onclick="setModule4Filter('month')">月</button>
+                </div>
+                <div class="summary-bar" id="summaryBar">
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="improvement-table" id="improvementTable">
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块5、6: 完成率趋势对比和月视图日历 -->
+        <div class="row-split">
+            <!-- 模块5: 左半区 - 完成率趋势对比 -->
+            <div class="card">
+                <div class="card-header">
+                    📈 完成率趋势对比（日/周/月）
+                </div>
+                <div class="time-range-buttons">
+                    <button class="time-btn active" onclick="setChartRange('week')">近7天</button>
+                    <button class="time-btn" onclick="setChartRange('month')">近4周</button>
+                    <button class="time-btn" onclick="setChartRange('quarter')">近6月</button>
+                </div>
+                <div id="trendChart" class="chart-container">
+                </div>
+            </div>
+
+            <!-- 模块6: 右半区 - 月视图日历 -->
+            <div class="card" style="max-height: 700px; overflow-y: auto;">
+                <div class="card-header">
+                    📆 月视图日历
+                </div>
+
+                <!-- 顶部导航栏 -->
+                <div class="calendar-header">
+                    <button class="calendar-nav-btn" onclick="calendarMenu()">☰</button>
+                    <div class="calendar-title" onclick="openYearMonthPicker()">
+                        <span id="calendarYearMonth">2026.04</span>
+                    </div>
+                    <div class="calendar-right-controls">
+                        <button class="calendar-nav-btn" onclick="goToToday()">今</button>
+                        <button class="calendar-nav-btn" onclick="calendarSearch()">🔍</button>
+                        <button class="calendar-nav-btn" onclick="toggleCategoryFilter()">🏷️</button>
+                    </div>
+                </div>
+
+                <!-- 星期表头 -->
+                <div class="calendar-weekdays">
+                    <div class="weekday weekend">日</div>
+                    <div class="weekday">一</div>
+                    <div class="weekday">二</div>
+                    <div class="weekday">三</div>
+                    <div class="weekday">四</div>
+                    <div class="weekday">五</div>
+                    <div class="weekday weekend">六</div>
+                </div>
+
+                <!-- 月历网格 -->
+                <div class="calendar-grid" id="calendarGrid">
+                </div>
+
+                <!-- 底部导航栏 -->
+                <div class="calendar-footer-tabs">
+                    <button class="calendar-footer-tab">日程</button>
+                    <button class="calendar-footer-tab active">视图</button>
+                    <button class="calendar-footer-tab">打卡</button>
+                    <button class="calendar-footer-tab">小组件</button>
+                    <button class="calendar-footer-tab">我的</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 悬浮新建日程按钮 -->
+        <button class="floating-add-btn" id="floatingAddBtn" onclick="openNewSchedule()">+</button>
+
+        <!-- 日程列表界面 -->
+        <div class="schedule-list-modal" id="scheduleListModal">
+            <div class="schedule-list-content">
+                <div class="schedule-list-header">
+                    <button class="schedule-list-close" onclick="closeScheduleList()">✕</button>
+                    <div class="schedule-list-date" id="scheduleListDate">04月30日 周四</div>
+                </div>
+
+                <div class="schedule-list-body" id="scheduleListBody">
+                    <!-- 日程列表会动态生成 -->
+                </div>
+
+                <button class="schedule-list-floating" onclick="openNewScheduleFromList()">+</button>
+            </div>
+        </div>
+
+        <!-- 新建日程界面 -->
+        <div class="new-schedule-modal" id="newScheduleModal">
+            <div class="new-schedule-content">
+                <div class="new-schedule-tabs">
+                    <button class="new-schedule-tab active" onclick="setNewScheduleTab('schedule')">日程</button>
+                    <button class="new-schedule-tab" onclick="setNewScheduleTab('sticker')">贴纸</button>
+                </div>
+
+                <div class="new-schedule-input-area">
+                    <input type="text" class="new-schedule-title" id="newScheduleTitle" placeholder="记些重要的事情~">
+                    <textarea class="new-schedule-note" id="newScheduleNote" placeholder="输入备忘"></textarea>
+                </div>
+
+                <div class="new-schedule-toolbar">
+                    <button class="new-schedule-tool" onclick="openNewScheduleTime()">⏰</button>
+                    <button class="new-schedule-tool" onclick="openNewScheduleReminder()">🔔</button>
+                    <button class="new-schedule-tool" onclick="openNewScheduleCategory()">📁</button>
+                </div>
+
+                <div class="new-schedule-preview" id="newSchedulePreview">
+                    今天 12:00-12:30
+                </div>
+
+                <div class="new-schedule-footer">
+                    <button class="new-schedule-btn" onclick="closeNewSchedule()">取消</button>
+                    <button class="new-schedule-btn primary" onclick="saveNewSchedule()">保存</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新建日程时间选择界面 -->
+        <div class="new-schedule-time-modal" id="newScheduleTimeModal">
+            <div class="new-schedule-time-content">
+                <div class="time-picker-tabs">
+                    <button class="time-picker-tab active" onclick="setTimePickerTab('start')">开始</button>
+                    <button class="time-picker-tab" onclick="setTimePickerTab('end')">结束</button>
+                </div>
+
+                <div class="time-picker-calendar">
+                    <div class="time-picker-calendar-header">
+                        <button class="time-picker-nav" onclick="timePickerPrevMonth()">◀</button>
+                        <span id="timePickerCalendarTitle">2026.5</span>
+                        <button class="time-picker-nav" onclick="timePickerNextMonth()">▶</button>
+                    </div>
+
+                    <div class="time-picker-weekdays">
+                        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                    </div>
+
+                    <div class="time-picker-calendar-grid" id="timePickerCalendarGrid">
+                        <!-- 日历动态生成 -->
+                    </div>
+                </div>
+
+                <div class="time-picker-bottom">
+                    <div class="time-picker-all-day">
+                        <span>全天日程</span>
+                        <label class="switch">
+                            <input type="checkbox" id="timePickerAllDay" onchange="toggleTimePickerAllDay()">
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+
+                    <div class="time-picker-wheel-container" id="timePickerWheelContainer">
+                        <div class="time-picker-wheel">
+                            <div class="time-picker-wheel-label">时间</div>
+                            <div class="time-picker-wheel-selector" id="timePickerHour"></div>
+                        </div>
+                        <div class="time-picker-divider">:</div>
+                        <div class="time-picker-wheel">
+                            <div class="time-picker-wheel-selector" id="timePickerMinute"></div>
+                        </div>
+                    </div>
+
+                    <div class="time-picker-buttons">
+                        <button class="time-picker-btn" onclick="closeNewScheduleTime()">取消</button>
+                        <button class="time-picker-btn primary" onclick="confirmNewScheduleTime()">确定</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 提醒选择界面 -->
+        <div class="reminder-modal" id="reminderModal">
+            <div class="reminder-content">
+                <div class="reminder-title">提醒时间</div>
+
+                <div class="reminder-options" id="reminderOptions">
+                    <div class="reminder-option" onclick="selectReminder('none')">不提醒</div>
+                    <div class="reminder-option" onclick="selectReminder('onTime')">准时</div>
+                    <div class="reminder-option" onclick="selectReminder('5min')">提前5分钟</div>
+                    <div class="reminder-option" onclick="selectReminder('30min')">提前30分钟</div>
+                    <div class="reminder-option" onclick="selectReminder('1h')">提前1小时</div>
+                    <div class="reminder-option" onclick="selectReminder('1d')">提前1天</div>
+                    <div class="reminder-option" onclick="selectReminder('2d')">提前2天</div>
+                    <div class="reminder-option" onclick="selectReminder('custom')">自定义</div>
+                </div>
+
+                <div class="reminder-buttons">
+                    <button class="reminder-btn" onclick="closeReminder()">取消</button>
+                    <button class="reminder-btn primary" onclick="confirmReminder()">确定</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 项目分类选择界面 -->
+        <div class="category-modal" id="categoryModal">
+            <div class="category-content">
+                <div class="category-title">项目分类</div>
+
+                <div class="category-options" id="categoryOptions">
+                    <div class="category-option" onclick="selectCategory('study')">📚 学习</div>
+                    <div class="category-option" onclick="selectCategory('work')">💼 工作</div>
+                    <div class="category-option" onclick="selectCategory('life')">🏠 生活</div>
+                    <div class="category-option" onclick="selectCategory('exercise')">🏃 锻炼</div>
+                    <div class="category-option" onclick="selectCategory('schedule')">🛌 作息</div>
+                </div>
+
+                <div class="category-new">
+                    <button class="category-new-btn" onclick="openNewCategory()">+ 新建项目</button>
+                </div>
+
+                <div class="category-buttons">
+                    <button class="category-btn" onclick="closeCategory()">取消</button>
+                    <button class="category-btn primary" onclick="confirmCategory()">确定</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 年月选择器模态框 -->
+        <div class="year-picker-modal" id="yearMonthPicker">
+            <div class="year-picker-content">
+                <div class="year-picker-title">选择年月</div>
+
+                <div class="year-picker-scroll-container">
+                    <div class="year-picker-scroll">
+                        <div class="year-picker-options" id="yearPickerOptions">
+                            <!-- 年份选项由JS生成 -->
+                        </div>
+                    </div>
+                    <div class="year-picker-scroll">
+                        <div class="year-picker-options" id="monthPickerOptions">
+                            <!-- 月份选项由JS生成 -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="year-picker-buttons">
+                    <button class="year-picker-btn year-picker-cancel" onclick="closeYearMonthPicker()">取消</button>
+                    <button class="year-picker-btn year-picker-confirm" onclick="confirmYearMonth()">确定</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 管理项目弹窗 -->
+        <div class="manage-project-modal" id="manageProjectModal">
+            <div class="manage-project-content">
+                <div class="manage-project-header">
+                    <button class="manage-project-close" onclick="closeManageProject()">✕</button>
+                    <div class="manage-project-title">管理项目</div>
+                    <div style="width: 40px;"></div>
+                </div>
+                <div class="manage-project-list" id="manageProjectList">
+                    <!-- 项目列表动态生成 -->
+                </div>
+                <div class="manage-project-footer">
+                    <button class="new-project-link" onclick="openNewProjectFromManage()">➕ 新建一个项目</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 新建项目弹窗 -->
+        <div class="new-project-modal" id="newProjectModal">
+            <div class="new-project-content">
+                <div class="new-project-header">
+                    <div class="new-project-title">新建项目</div>
+                </div>
+                <div class="new-project-body">
+                    <input type="text" class="new-project-input" id="newProjectName" placeholder="项目名称">
+
+                    <div class="new-project-section">
+                        <div class="new-project-section-title">选择图标</div>
+                        <div class="icon-grid" id="iconGrid">
+                            <!-- 图标选项动态生成 -->
+                        </div>
+                    </div>
+
+                    <div class="new-project-section">
+                        <div class="new-project-section-title">选择颜色</div>
+                        <div class="color-grid" id="colorGrid">
+                            <!-- 颜色选项动态生成 -->
+                        </div>
+                    </div>
+                </div>
+                <div class="new-project-footer">
+                    <button class="new-project-btn cancel" onclick="closeNewProject()">取消</button>
+                    <button class="new-project-btn confirm" onclick="confirmNewProject()">确定</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 模块6: 最底部通栏 - 奖惩机制 -->
+        <div class="row-full">
+            <div class="card">
+                <div class="card-header">
+                    🏆 奖惩机制
+                </div>
+                <div class="reward-grid">
+                    <div class="reward-card">
+                        <div class="reward-title">自律积分</div>
+                        <div class="reward-value positive" id="selfDisciplineScore">1250</div>
+                        <div class="reward-subtitle">连续达标+10/天</div>
+                    </div>
+                    <div class="reward-card">
+                        <div class="reward-title">奖励记录</div>
+                        <div class="reward-value positive" id="rewardCount">5</div>
+                        <div class="reward-subtitle">达成目标获得</div>
+                    </div>
+                    <div class="reward-card">
+                        <div class="reward-title">惩罚记录</div>
+                        <div class="reward-value negative" id="penaltyCount">2</div>
+                        <div class="reward-subtitle">未达标自律提醒</div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <div class="card-header" style="font-size: 15px; margin-bottom: 15px;">
+                            🎉 奖励记录
+                        </div>
+                        <div class="record-list" id="rewardList">
+                            <div class="record-item">
+                                <div class="record-desc">连续3天100%完成</div>
+                                <div class="record-date">2026-04-25</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-desc">学习目标超额完成</div>
+                                <div class="record-date">2026-04-23</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-desc">作息时间管理达标</div>
+                                <div class="record-date">2026-04-20</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="card-header" style="font-size: 15px; margin-bottom: 15px;">
+                            ⚠️ 惩罚记录
+                        </div>
+                        <div class="record-list" id="penaltyList">
+                            <div class="record-item">
+                                <div class="record-desc">未完成学习任务（拖延）</div>
+                                <div class="record-date">2026-04-27</div>
+                            </div>
+                            <div class="record-item">
+                                <div class="record-desc">作息时间不规律</div>
+                                <div class="record-date">2026-04-24</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="remark-section">
+                    <div class="form-label">备注区域（可编辑）</div>
+                    <textarea class="remark-input" id="remarkInput" placeholder="记录您的自律感悟、奖惩说明、目标调整等内容...">本月目标：保持连续21天100%完成率，冲击"自律达人"称号！每周日晚进行周复盘总结。</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 未完成任务表单模态框 -->
+    <div class="modal-overlay" id="incompleteModal">
+        <div class="modal-content">
+            <div class="modal-title">❌ 任务未完成</div>
+            <div class="form-group">
+                <div class="form-label">未完成原因（必填）</div>
+                <div class="reason-tags" id="reasonTags">
+                    <div class="reason-tag-option" data-reason="时间冲突">时间冲突</div>
+                    <div class="reason-tag-option" data-reason="拖延">拖延</div>
+                    <div class="reason-tag-option" data-reason="外部干扰">外部干扰</div>
+                    <div class="reason-tag-option" data-reason="计划不合理">计划不合理</div>
+                </div>
+                <input type="text" class="form-input" id="reasonDetail" placeholder="补充详情（选填）">
+            </div>
+            <div class="form-group">
+                <div class="form-label">改善措施（必填）</div>
+                <textarea class="form-textarea" id="improvementMeasure" placeholder="下次如何避免？请填写具体措施..."></textarea>
+            </div>
+            <div class="button-group">
+                <button class="btn-secondary" onclick="closeIncompleteModal()">取消</button>
+                <button class="btn-primary" onclick="submitIncomplete()">提交</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dailyPlan = {
+            "06:00-08:00": "起床、洗漱、打坐",
+            "08:30": "吃早餐",
+            "09:00-12:00": "开始专注学习/工作",
+            "12:00": "午饭 + 放松休息",
+            "13:30": "午休睡觉",
+            "14:00-15:00": "学习工作",
+            "17:30": "运动、散步、拉伸",
+            "19:00-21:00": "打坐",
+            "21:30": "停止玩手机，放松",
+            "22:14": "张文毅准时睡觉，要爱自己，不要熬夜"
+        };
+
+        const categories = {
+            "学习": ["09:00-12:00", "14:00-15:00"],
+            "工作": ["09:00-12:00", "14:00-15:00"],
+            "作息": ["06:00-08:00", "13:30", "19:00-21:00", "22:14"],
+            "饮食": ["08:30", "12:00"]
+        };
+
+        const weekDays = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+        let currentFilter = 'today';
+        let currentDay = 0;
+        let currentStatusFilter = 'all';
+        let currentModule4Filter = 'day';
+        let currentChartRange = 'week';
+        let trendChart = null;
+        let weekData = [];
+        let checkedTasks = {};
+        let improvementTasks = [];
+        let pendingIncompleteTask = null;
+        let selectedReason = null;
+        let selfDisciplineScore = 1250;
+        let module3CurrentView = 'today';
+
+        function getBeijingTime() {
+            const now = new Date();
+            const beijingOffset = 8;
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            const beijingTime = new Date(utc + (3600000 * beijingOffset));
+            return beijingTime;
+        }
+
+        function formatBeijingTime(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            return `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`;
+        }
+
+        function getTodayWeekday() {
+            const beijingTime = getBeijingTime();
+            let day = beijingTime.getDay();
+            return day === 0 ? 6 : day - 1;
+        }
+
+        function parseTimeToMinutes(timeStr) {
+            if (timeStr.includes('-')) {
+                timeStr = timeStr.split('-')[0];
+            }
+            const [hours, minutes] = timeStr.split(':').map(Number);
+            return hours * 60 + minutes;
+        }
+
+        function getTaskStatus(timeStr, taskKey, dateStr) {
+            const now = getBeijingTime();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+            let startTime, endTime;
+
+            if (timeStr.includes('-')) {
+                const [start, end] = timeStr.split('-');
+                startTime = parseTimeToMinutes(start);
+                endTime = parseTimeToMinutes(end);
+            } else {
+                startTime = parseTimeToMinutes(timeStr);
+                endTime = startTime + 30;
+            }
+
+            const taskId = `${dateStr}_${taskKey}`;
+            const isChecked = checkedTasks[taskId];
+
+            if (isChecked) {
+                return 'completed';
+            }
+
+            if (currentMinutes >= startTime && currentMinutes <= endTime) {
+                return 'current';
+            }
+
+            if (currentMinutes > endTime) {
+                return 'incomplete';
+            }
+
+            return 'pending';
+        }
+
+        function generateMockData() {
+            const data = weekDays.map((day, idx) => {
+                const total = Object.keys(dailyPlan).length;
+                const completed = Math.floor(Math.random() * 5) + 4;
+                const incomplete = Math.floor(Math.random() * 3);
+                const pending = total - completed - incomplete;
+
+                const schedules = Object.entries(dailyPlan).map(([time, content]) => {
+                    return { time, content };
+                });
+
+                return {
+                    day,
+                    total,
+                    completed,
+                    incomplete,
+                    pending,
+                    completionRate: Math.round((completed / total) * 100),
+                    schedules
+                };
+            });
+            return data;
+        }
+
+        function initData() {
+            weekData = generateMockData();
+            currentDay = getTodayWeekday();
+            improvementTasks = [
+                { id: 1, task: "14:00-15:00 学习工作", time: "14:00-15:00", reason: "拖延", reasonDetail: "", improvement: "设置番茄钟", priority: "high", status: "in-progress", day: "周一" },
+                { id: 2, task: "22:14 准时睡觉", time: "22:14", reason: "外部干扰", reasonDetail: "手机太好玩", improvement: "放到客厅充电", priority: "high", status: "not-started", day: "周二" }
+            ];
+        }
+
+        function updateBeijingTimeDisplay() {
+            const beijingTime = getBeijingTime();
+            document.getElementById('beijingTime').textContent = formatBeijingTime(beijingTime);
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            updateDashboard();
+        }
+
+        function setStatusFilter(filter) {
+            currentStatusFilter = filter;
+            document.querySelectorAll('.status-filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            updateScheduleList();
+
+            // 如果当前是月视图，重新渲染月视图日历
+            if (module3CurrentView === 'month') {
+                renderModule3Calendar();
+            }
+        }
+
+        function setModule4Filter(filter) {
+            currentModule4Filter = filter;
+            document.querySelectorAll('.time-btn').forEach((btn, idx) => {
+                if (idx < 3) {
+                    btn.classList.toggle('active', btn.textContent === ['日', '周', '月'][['day', 'week', 'month'].indexOf(filter)]);
+                }
+            });
+            updateImprovementTable();
+            updateSummaryBar();
+        }
+
+        function setChartRange(range) {
+            currentChartRange = range;
+            document.querySelectorAll('.time-btn').forEach((btn, idx) => {
+                if (idx >= 3) {
+                    btn.classList.toggle('active', idx - 3 === ['week', 'month', 'quarter'].indexOf(range));
+                }
+            });
+            updateTrendChart();
+        }
+
+        function setDay(dayIndex) {
+            currentDay = dayIndex;
+
+            // 计算对应星期几的日期
+            const now = getBeijingTime();
+            const todayWeekday = now.getDay(); // 0-6
+            const diff = dayIndex - todayWeekday;
+            const targetDate = new Date(now);
+            targetDate.setDate(targetDate.getDate() + diff);
+            const targetDateStr = formatDate(targetDate);
+
+            // 设置日期变量
+            scheduleListDate = targetDateStr;
+            module3CalendarSelectedDate = new Date(targetDate);
+            calendarSelectedDate = new Date(targetDate);
+
+            // 更新界面
+            updateWeekTabs();
+            updateScheduleList();
+            updateProgressGridWithProjects();
+        }
+
+        function toggleTaskCheck(timeStr, taskKey, newStatus) {
+            const todayStr = getBeijingTime().toDateString();
+            const taskId = `${todayStr}_${taskKey}`;
+
+            if (newStatus === 'incomplete') {
+                pendingIncompleteTask = { timeStr, taskKey, taskName: dailyPlan[taskKey] };
+                selectedReason = null;
+                document.querySelectorAll('.reason-tag-option').forEach(el => el.classList.remove('selected'));
+                document.getElementById('reasonDetail').value = '';
+                document.getElementById('improvementMeasure').value = '';
+                document.getElementById('incompleteModal').classList.add('show');
+                return;
+            }
+
+            if (newStatus === 'completed') {
+                checkedTasks[taskId] = true;
+            } else {
+                delete checkedTasks[taskId];
+            }
+
+            updateScheduleList();
+            updateProgressGridWithProjects();
+            updateSummaryBar();
+            updateTrendChart();
+        }
+
+        function openIncompleteModal(timeStr, taskKey, taskName) {
+            pendingIncompleteTask = { timeStr, taskKey, taskName };
+            selectedReason = null;
+            document.querySelectorAll('.reason-tag-option').forEach(el => el.classList.remove('selected'));
+            document.getElementById('reasonDetail').value = '';
+            document.getElementById('improvementMeasure').value = '';
+            document.getElementById('incompleteModal').classList.add('show');
+        }
+
+        function closeIncompleteModal() {
+            document.getElementById('incompleteModal').classList.remove('show');
+            pendingIncompleteTask = null;
+        }
+
+        function submitIncomplete() {
+            if (!selectedReason) {
+                alert('请选择未完成原因！');
+                return;
+            }
+
+            const improvement = document.getElementById('improvementMeasure').value;
+            if (!improvement) {
+                alert('请填写改善措施！');
+                return;
+            }
+
+            const todayStr = getBeijingTime().toDateString();
+            const newTask = {
+                id: Date.now(),
+                task: `${pendingIncompleteTask.timeStr} ${pendingIncompleteTask.taskName}`,
+                time: pendingIncompleteTask.timeStr,
+                reason: selectedReason,
+                reasonDetail: document.getElementById('reasonDetail').value,
+                improvement: improvement,
+                priority: 'high',
+                status: 'not-started',
+                day: weekDays[currentDay]
+            };
+            improvementTasks.push(newTask);
+
+            const taskId = `${todayStr}_${pendingIncompleteTask.taskKey}`;
+            checkedTasks[taskId] = 'incomplete';
+
+            closeIncompleteModal();
+            updateScheduleList();
+            updateProgressGridWithProjects();
+            updateSummaryBar();
+            updateImprovementTable();
+            updateTrendChart();
+        }
+
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('reason-tag-option')) {
+                document.querySelectorAll('.reason-tag-option').forEach(el => el.classList.remove('selected'));
+                e.target.classList.add('selected');
+                selectedReason = e.target.dataset.reason;
+            }
+        });
+
+        function setModule3View(view, clickedBtn = null) {
+            module3CurrentView = view;
+
+            // 更新按钮样式
+            const buttons = document.querySelectorAll('.view-switch-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+
+            if (clickedBtn) {
+                clickedBtn.classList.add('active');
+            } else if (event && event.target) {
+                event.target.classList.add('active');
+            } else {
+                // 设置默认选中的按钮
+                buttons.forEach(btn => {
+                    if ((view === 'month' && btn.textContent === '本月') ||
+                        (view === 'week' && btn.textContent === '本周') ||
+                        (view === 'today' && btn.textContent === '今')) {
+                        btn.classList.add('active');
+                    }
+                });
+            }
+
+            const weekTabs = document.getElementById('weekTabs');
+            const scheduleList = document.getElementById('scheduleList');
+            const monthViewContainer = document.getElementById('monthViewContainer');
+
+            if (view === 'month') {
+                // 月视图 - 隐藏星期按钮，显示月视图
+                weekTabs.style.display = 'none';
+                scheduleList.style.display = 'none';
+                monthViewContainer.style.display = 'block';
+                renderMonthView();
+                // 同步到模块6
+                syncToModule6();
+            } else {
+                // 周视图或日视图 - 显示星期按钮和日程列表
+                weekTabs.style.display = 'flex';
+                scheduleList.style.display = 'block';
+                monthViewContainer.style.display = 'none';
+
+                if (view === 'today') {
+                    // 切换到今天：读取模块6的今天日程数据
+                    const todayDate = getBeijingTime();
+                    const todayStr = formatDate(todayDate);
+
+                    // 设置选中日期为今天
+                    module3CalendarSelectedDate = new Date(todayDate);
+                    calendarSelectedDate = new Date(todayDate);
+                    scheduleListDate = todayStr;
+
+                    // 同时更新模块6的日历
+                    calendarDate = new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+
+                    // 更新星期标签，选中今天
+                    currentDay = getTodayWeekday();
+                    updateWeekTabs();
+
+                    // 重新渲染模块3的列表（从 globalSchedules 读取）
+                    updateScheduleList();
+                }
+            }
+        }
+
+        // 模块3月视图日历变量
+        let module3CalendarDate = null;
+        let module3CalendarSelectedDate = null;
+
+        /* ============================================
+           统一数据同步机制 - 模块3和模块6双向绑定
+           ============================================ */
+
+        /**
+         * 统一更新两个日历视图
+         * 确保模块3和模块6的月视图完全同步
+         */
+        function refreshAllCalendars() {
+            updateSchedules();
+        }
+
+        /**
+         * 统一的添加日程函数 - 直接操作 globalSchedules
+         * @param {string} dateStr - 日期字符串 YYYY-MM-DD
+         * @param {Object} schedule - 日程对象
+         */
+        function addCalendarSchedule(dateStr, schedule) {
+            const newSchedule = {
+                id: schedule.id || Date.now(),
+                name: schedule.name,
+                time: schedule.time,
+                category: schedule.category,
+                date: dateStr,
+                status: schedule.status || 'pending',
+                startTime: schedule.startTime || '',
+                endTime: schedule.endTime || '',
+                allDay: schedule.allDay || false,
+                reminder: schedule.reminder || 'onTime',
+                note: schedule.note || ''
+            };
+
+            globalSchedules.push(newSchedule);
+            updateSchedules();
+        }
+
+        /**
+         * 统一的删除日程函数 - 直接操作 globalSchedules
+         * @param {string} dateStr - 日期字符串 YYYY-MM-DD
+         * @param {number} index - 日程在该日期列表中的索引
+         */
+        function removeCalendarSchedule(dateStr, index) {
+            // 先找到该日期的所有日程，然后找到对应的id
+            const dateSchedules = getSchedulesByDate(dateStr);
+            if (dateSchedules[index]) {
+                const idToDelete = dateSchedules[index].id;
+                const globalIndex = getScheduleIndexById(idToDelete);
+
+                if (globalIndex !== -1) {
+                    globalSchedules.splice(globalIndex, 1);
+                    updateSchedules();
+                }
+            }
+        }
+
+        /**
+         * 统一的更新日程函数 - 直接操作 globalSchedules
+         * @param {string} dateStr - 日期字符串 YYYY-MM-DD
+         * @param {number} index - 日程在该日期列表中的索引
+         * @param {Object} updatedSchedule - 更新后的日程对象
+         */
+        function updateCalendarSchedule(dateStr, index, updatedSchedule) {
+            const dateSchedules = getSchedulesByDate(dateStr);
+            if (dateSchedules[index]) {
+                const idToUpdate = dateSchedules[index].id;
+                const globalIndex = getScheduleIndexById(idToUpdate);
+
+                if (globalIndex !== -1) {
+                    globalSchedules[globalIndex] = {
+                        ...globalSchedules[globalIndex],
+                        ...updatedSchedule
+                    };
+                    updateSchedules();
+                }
+            }
+        }
+
+        function module3PrevMonth() {
+            module3CalendarDate.setMonth(module3CalendarDate.getMonth() - 1);
+            document.getElementById('module3CalendarYearMonth').textContent =
+                `${module3CalendarDate.getFullYear()}.${String(module3CalendarDate.getMonth() + 1).padStart(2, '0')}`;
+            renderModule3Calendar();
+
+            // 同步到模块6
+            calendarDate = new Date(module3CalendarDate.getFullYear(), module3CalendarDate.getMonth(), 1);
+            renderCalendar();
+        }
+
+        function module3NextMonth() {
+            module3CalendarDate.setMonth(module3CalendarDate.getMonth() + 1);
+            document.getElementById('module3CalendarYearMonth').textContent =
+                `${module3CalendarDate.getFullYear()}.${String(module3CalendarDate.getMonth() + 1).padStart(2, '0')}`;
+            renderModule3Calendar();
+
+            // 同步到模块6
+            calendarDate = new Date(module3CalendarDate.getFullYear(), module3CalendarDate.getMonth(), 1);
+            renderCalendar();
+        }
+
+        function renderMonthView() {
+            // 初始化模块3的日历日期
+            if (!module3CalendarDate) {
+                module3CalendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
+            }
+            if (!module3CalendarSelectedDate) {
+                module3CalendarSelectedDate = new Date(calendarSelectedDate);
+            }
+            // 更新模块3的年月标题
+            document.getElementById('module3CalendarYearMonth').textContent =
+                `${module3CalendarDate.getFullYear()}.${String(module3CalendarDate.getMonth() + 1).padStart(2, '0')}`;
+            // 渲染模块3的日历网格
+            renderModule3Calendar();
+        }
+
+        function createModule3CalendarDay(year, month, day, isOtherMonth, isToday = false, isSelected = false, dateStr = '') {
+            const currentDate = new Date(year, month, day);
+            if (!dateStr) {
+                dateStr = formatDate(currentDate);
+            }
+            const weekday = currentDate.getDay();
+            const isWeekend = weekendDays.includes(weekday);
+
+            let classes = 'calendar-day';
+            if (isOtherMonth) classes += ' other-month';
+            if (isToday) classes += ' today';
+            if (isSelected) classes += ' selected';
+
+            const lunarStr = isOtherMonth ? '' : getLunarDate(month, day);
+            const holiday = holidays2026[dateStr];
+            const weekNum = getWeekNumber(currentDate);
+
+            let schedules = getSchedulesByDate(dateStr);
+
+            // 根据当前筛选状态过滤日程
+            if (currentStatusFilter !== 'all') {
+                schedules = schedules.filter(schedule => {
+                    if (currentStatusFilter === 'pending') return schedule.status === 'pending';
+                    if (currentStatusFilter === 'current') return schedule.status === 'current';
+                    if (currentStatusFilter === 'incomplete') return schedule.status === 'incomplete';
+                    if (currentStatusFilter === 'completed') return schedule.status === 'completed';
+                    return true;
+                });
+            }
+
+            let scheduleHtml = '';
+            if (schedules.length > 0) {
+                scheduleHtml = '<div class="calendar-day-schedules">';
+                schedules.forEach((s, idx) => {
+                    if (idx < 3) {
+                        const color = s.category === 'study' ? '#7c3aed' :
+                                      s.category === 'work' ? '#f59e0b' :
+                                      s.category === 'life' ? '#10b981' :
+                                      s.category === 'eat' ? '#ef4444' :
+                                      s.category === 'sport' ? '#06b6d4' : '#7c3aed';
+                        scheduleHtml += `<div class="calendar-schedule-dot" style="background: ${color}"></div>`;
+                    }
+                });
+                if (schedules.length > 3) {
+                    scheduleHtml += `<div class="calendar-schedule-more">+${schedules.length - 3}</div>`;
+                }
+                scheduleHtml += '</div>';
+            }
+
+            const holidayBadge = holiday ? `<div class="calendar-holiday-badge">休</div>` : '';
+            const holidayText = holiday && !isOtherMonth ? `<div class="calendar-holiday">${holiday}</div>` : '';
+
+            return `
+                <div class="${classes}" onclick="module3SelectDateByStr('${dateStr}')">
+                    <div class="calendar-day-weeknum">第${weekNum}周</div>
+                    <div class="calendar-day-number">${day}</div>
+                    ${lunarStr && !isOtherMonth ? `<div class="calendar-day-lunar">${lunarStr}</div>` : ''}
+                    ${holidayText}
+                    ${holidayBadge}
+                    ${scheduleHtml}
+                </div>
+            `;
+        }
+
+        function renderModule3Calendar() {
+            const grid = document.getElementById('module3CalendarGrid');
+            const year = module3CalendarDate.getFullYear();
+            const month = module3CalendarDate.getMonth();
+            const today = getBeijingTime();
+
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDay = firstDay.getDay();
+            const totalDays = lastDay.getDate();
+
+            const prevLastDay = new Date(year, month, 0);
+            const prevTotalDays = prevLastDay.getDate();
+
+            let html = '';
+
+            // 上月剩余天数
+            for (let i = startDay - 1; i >= 0; i--) {
+                const day = prevTotalDays - i;
+                const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                html += createModule3CalendarDay(year, month - 1, day, true, false, false, dateStr);
+            }
+
+            // 当月天数
+            for (let day = 1; day <= totalDays; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const date = new Date(year, month, day);
+                const isToday = date.toDateString() === today.toDateString();
+                const isSelected = module3CalendarSelectedDate &&
+                    date.toDateString() === module3CalendarSelectedDate.toDateString();
+
+                html += createModule3CalendarDay(year, month, day, false, isToday, isSelected, dateStr);
+            }
+
+            // 下月补充天数
+            const remainingDays = 42 - (startDay + totalDays);
+            for (let day = 1; day <= remainingDays; day++) {
+                const dateStr = `${year}-${String(month + 2).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                html += createModule3CalendarDay(year, month + 1, day, true, false, false, dateStr);
+            }
+
+            grid.innerHTML = html;
+        }
+
+        function module3SelectDate(year, month, day) {
+            module3CalendarSelectedDate = new Date(year, month, day);
+            scheduleListDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+            const monthNames = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+            const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            const date = new Date(year, month, day);
+            document.getElementById('scheduleListDate').textContent =
+                `${String(month + 1).padStart(2, '0')}月${String(day).padStart(2, '0')}日 ${dayNames[date.getDay()]}`;
+
+            // 同步到模块6
+            calendarSelectedDate = new Date(year, month, day);
+            calendarDate = new Date(year, month, day);
+            renderCalendar();
+
+            renderModule3Calendar();
+            openScheduleList();
+        }
+
+        function module3SelectDateByStr(dateStr) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            module3CalendarSelectedDate = new Date(year, month - 1, day);
+            scheduleListDate = dateStr;
+
+            const dayNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            const date = new Date(year, month - 1, day);
+            document.getElementById('scheduleListDate').textContent =
+                `${String(month).padStart(2, '0')}月${String(day).padStart(2, '0')}日 ${dayNames[date.getDay()]}`;
+
+            // 同步到模块6
+            calendarSelectedDate = new Date(year, month - 1, day);
+            calendarDate = new Date(year, month - 1, day);
+            renderCalendar();
+
+            renderModule3Calendar();
+            openScheduleList();
+        }
+
+        function module3CalendarMenu() {
+            calendarMenu();
+        }
+
+        function module3OpenYearMonthPicker() {
+            openYearMonthPicker();
+        }
+
+        function module3GoToToday() {
+            goToToday();
+            module3CalendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
+            module3CalendarSelectedDate = new Date(calendarSelectedDate);
+            renderModule3Calendar();
+        }
+
+        function module3CalendarSearch() {
+            calendarSearch();
+        }
+
+        function module3ToggleCategoryFilter() {
+            toggleCategoryFilter();
+        }
+
+        function syncToModule6() {
+            // 同步到模块6的月视图日历
+            const now = getBeijingTime();
+            calendarDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            calendarSelectedDate = now;
+            renderCalendar();
+        }
+
+        function updateWeekTabs() {
+            const todayWeekday = getTodayWeekday();
+            const weekTabs = document.getElementById('weekTabs');
+            weekTabs.innerHTML = weekDays.map((day, idx) => {
+                const isToday = idx === todayWeekday;
+                const isActive = idx === currentDay;
+                return `
+                    <button class="week-tab ${isActive ? 'active' : ''} ${isToday ? 'today' : ''}"
+                            onclick="setDay(${idx})">
+                        ${day}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function updateScheduleList() {
+            const scheduleList = document.getElementById('scheduleList');
+            const todayDate = getBeijingTime();
+            const todayStr = formatDate(todayDate);
+
+            // 使用全局日程数据
+            let schedules = getSchedulesByDate(scheduleListDate || todayStr);
+
+            // 根据状态筛选
+            if (currentStatusFilter !== 'all') {
+                schedules = schedules.filter(schedule => {
+                    return schedule.status === currentStatusFilter;
+                });
+            }
+
+            if (schedules.length === 0) {
+                scheduleList.innerHTML = `
+                    <div style="text-align: center; color: #8b5cf6; padding: 40px;">
+                        <div style="font-size: 18px; margin-bottom: 8px;">📝 暂无日程</div>
+                        <div style="font-size: 14px;">点击右下角按钮添加新日程</div>
+                    </div>
+                `;
+                return;
+            }
+
+            scheduleList.innerHTML = schedules.map((schedule, index) => {
+                const isCurrentClass = schedule.status === 'current' ? 'current' : '';
+
+                // 状态按钮配置
+                const statusButtons = [
+                    { key: 'pending', label: '待办', bgColor: '#8b5cf6' },
+                    { key: 'current', label: '进行中', bgColor: '#f59e0b' },
+                    { key: 'incomplete', label: '未完成', bgColor: '#ef4444' },
+                    { key: 'completed', label: '已完成', bgColor: '#10b981' }
+                ];
+
+                return `
+                    <div class="schedule-item ${isCurrentClass}">
+                        <div class="schedule-time">${schedule.time}</div>
+                        <div class="schedule-content">${schedule.name}</div>
+                        <div class="status-buttons" style="display: flex; gap: 4px; flex-wrap: wrap;">
+                            ${statusButtons.map(btn => `
+                                <button
+                                    onclick="toggleScheduleStatus(${index}, '${btn.key}', event)"
+                                    class="status-btn"
+                                    style="
+                                        padding: 4px 8px;
+                                        font-size: 12px;
+                                        border: none;
+                                        border-radius: 4px;
+                                        cursor: pointer;
+                                        transition: all 0.2s;
+                                        ${schedule.status === btn.key ?
+                                            `background: ${btn.bgColor}; color: white; font-weight: bold;` :
+                                            `background: rgba(139, 92, 246, 0.2); color: #a855f7;`}
+                                    "
+                                >${btn.label}</button>
+                            `).join('')}
+                        </div>
+                        <button class="schedule-item-delete" onclick="deleteScheduleFromList(${index}, event)"
+                                style="margin-left: 8px; background: transparent; border: none; cursor: pointer; font-size: 14px;">🗑️</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteScheduleFromList(index, event) {
+            event.stopPropagation();
+            if (!confirm('确定要删除这条日程吗？')) {
+                return;
+            }
+            removeCalendarSchedule(scheduleListDate, index);
+        }
+
+        function toggleScheduleStatus(index, newStatus, event) {
+            event.stopPropagation();
+            updateCalendarSchedule(scheduleListDate, index, { status: newStatus });
+        }
+
+        function showStatusSelector(timeStr, taskKey) {
+            const options = [
+                { value: 'pending', label: '⏸️ 待办' },
+                { value: 'current', label: '⏰ 进行中' },
+                { value: 'completed', label: '✅ 已完成' },
+                { value: 'incomplete', label: '❌ 未完成' }
+            ];
+
+            const result = prompt('选择任务状态（待办/进行中/已完成/未完成）：', '');
+            if (result === null) return;
+
+            const status = result.trim().toLowerCase();
+            if (status.includes('未完成')) {
+                toggleTaskCheck(timeStr, taskKey, 'incomplete');
+            } else if (status.includes('已完成')) {
+                toggleTaskCheck(timeStr, taskKey, 'completed');
+            } else if (status.includes('进行中')) {
+                toggleTaskCheck(timeStr, taskKey, 'current');
+            } else {
+                toggleTaskCheck(timeStr, taskKey, 'pending');
+            }
+        }
+
+
+
+        function updateSummaryBar() {
+            const summaryBar = document.getElementById('summaryBar');
+            const dayData = weekData[currentDay];
+            const completed = dayData.completed;
+            const incomplete = dayData.incomplete;
+            const total = dayData.total;
+            const pending = total - completed - incomplete;
+            const rate = dayData.completionRate;
+
+            summaryBar.innerHTML = `
+                <div class="summary-item">
+                    <div class="summary-value">${total}</div>
+                    <div class="summary-label">总任务数</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" style="color: #10b981;">${completed}</div>
+                    <div class="summary-label">已完成</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" style="color: #ef4444;">${incomplete}</div>
+                    <div class="summary-label">未完成</div>
+                </div>
+                <div class="summary-item">
+                    <div class="summary-value" style="color: #f59e0b;">${rate}%</div>
+                    <div class="summary-label">完成率</div>
+                </div>
+            `;
+        }
+
+        function updateImprovementTable() {
+            const table = document.getElementById('improvementTable');
+
+            if (improvementTasks.length === 0) {
+                table.innerHTML = `
+                    <tbody>
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    🎉 太棒了！当前无未完成任务
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                `;
+                return;
+            }
+
+            table.innerHTML = `
+                <thead>
+                    <tr>
+                        <th>任务名称</th>
+                        <th>计划时间</th>
+                        <th>未完成原因</th>
+                        <th>改善措施</th>
+                        <th>优先级</th>
+                        <th>跟踪状态</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${improvementTasks.map(task => `
+                        <tr>
+                            <td>${task.task}</td>
+                            <td>${task.day} ${task.time}</td>
+                            <td>
+                                <input type="text" value="${task.reason}${task.reasonDetail ? ' - ' + task.reasonDetail : ''}"
+                                       onchange="updateImprovement(${task.id}, 'reasonDetail', this.value)">
+                            </td>
+                            <td>
+                                <input type="text" value="${task.improvement}"
+                                       onchange="updateImprovement(${task.id}, 'improvement', this.value)">
+                            </td>
+                            <td>
+                                <select onchange="updateImprovement(${task.id}, 'priority', this.value)">
+                                    <option value="high" ${task.priority === 'high' ? 'selected' : ''}>高</option>
+                                    <option value="medium" ${task.priority === 'medium' ? 'selected' : ''}>中</option>
+                                    <option value="low" ${task.priority === 'low' ? 'selected' : ''}>低</option>
+                                </select>
+                            </td>
+                            <td>
+                                <select onchange="updateImprovement(${task.id}, 'status', this.value)">
+                                    <option value="not-started" ${task.status === 'not-started' ? 'selected' : ''}>未开始</option>
+                                    <option value="in-progress" ${task.status === 'in-progress' ? 'selected' : ''}>进行中</option>
+                                    <option value="resolved" ${task.status === 'resolved' ? 'selected' : ''}>已解决</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            `;
+        }
+
+        function updateImprovement(taskId, field, value) {
+            const task = improvementTasks.find(t => t.id === taskId);
+            if (task) {
+                task[field] = value;
+                updateImprovementTable();
+            }
+        }
+
+        function updateTrendChart() {
+            const chartDom = document.getElementById('trendChart');
+            if (!trendChart) {
+                trendChart = echarts.init(chartDom);
+            }
+
+            let xAxisData = [];
+            let dailyData = [];
+            let weeklyData = [];
+            let monthlyData = [];
+
+            if (currentChartRange === 'week') {
+                xAxisData = weekDays;
+                for (let i = 0; i < 7; i++) {
+                    dailyData.push(Math.floor(Math.random() * 30) + 70);
+                    weeklyData.push(Math.floor(Math.random() * 20) + 75);
+                    monthlyData.push(Math.floor(Math.random() * 10) + 80);
+                }
+            } else if (currentChartRange === 'month') {
+                xAxisData = ['第1周', '第2周', '第3周', '第4周'];
+                for (let i = 0; i < 4; i++) {
+                    dailyData.push(Math.floor(Math.random() * 20) + 75);
+                    weeklyData.push(Math.floor(Math.random() * 15) + 78);
+                    monthlyData.push(Math.floor(Math.random() * 10) + 82);
+                }
+            } else {
+                xAxisData = ['1月', '2月', '3月', '4月', '5月', '6月'];
+                for (let i = 0; i < 6; i++) {
+                    dailyData.push(Math.floor(Math.random() * 15) + 80);
+                    weeklyData.push(Math.floor(Math.random() * 10) + 82);
+                    monthlyData.push(Math.floor(Math.random() * 8) + 85);
+                }
+            }
+
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(36, 16, 71, 0.95)',
+                    borderColor: '#7c3aed',
+                    textStyle: { color: '#fff' }
+                },
+                legend: {
+                    data: ['日完成率', '周完成率', '月完成率'],
+                    textStyle: { color: '#c4b5fd' },
+                    top: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: xAxisData,
+                    axisLine: { lineStyle: { color: '#5b21b6' } },
+                    axisLabel: { color: '#8b5cf6' },
+                    axisTick: { lineStyle: { color: '#5b21b6' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 0,
+                    max: 100,
+                    name: '完成率(%)',
+                    axisLine: { lineStyle: { color: '#5b21b6' } },
+                    axisLabel: { color: '#8b5cf6', formatter: '{value}%' },
+                    splitLine: { lineStyle: { color: 'rgba(91, 33, 182, 0.2)' } }
+                },
+                series: [
+                    {
+                        name: '日完成率',
+                        type: 'line',
+                        data: dailyData,
+                        smooth: true,
+                        itemStyle: { color: '#10b981' },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: 'rgba(16, 185, 129, 0.4)' },
+                                    { offset: 1, color: 'rgba(16, 185, 129, 0.05)' }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        name: '周完成率',
+                        type: 'line',
+                        data: weeklyData,
+                        smooth: true,
+                        itemStyle: { color: '#7c3aed' },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: 'rgba(124, 58, 237, 0.4)' },
+                                    { offset: 1, color: 'rgba(124, 58, 237, 0.05)' }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        name: '月完成率',
+                        type: 'line',
+                        data: monthlyData,
+                        smooth: true,
+                        itemStyle: { color: '#f59e0b' },
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: 'rgba(245, 158, 11, 0.4)' },
+                                    { offset: 1, color: 'rgba(245, 158, 11, 0.05)' }
+                                ]
+                            }
+                        }
+                    }
+                ]
+            };
+
+            trendChart.setOption(option);
+        }
+
+        // 月视图日历功能
+        let calendarDate = new Date();
+        let calendarSelectedDate = new Date();
+
+        // 年月选择器临时变量
+        let tempYear = calendarDate.getFullYear();
+        let tempMonth = calendarDate.getMonth();
+
+        // 悬浮按钮拖拽变量
+        let isDragging = false;
+        let startX, startY, startLeft, startBottom;
+
+        const lunarDates = {
+            1: '正月', 2: '二月', 3: '三月', 4: '四月', 5: '五月', 6: '六月',
+            7: '七月', 8: '八月', 9: '九月', 10: '十月', 11: '十一月', 12: '腊月'
+        };
+
+        const lunarDays = ['初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+                           '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+                           '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
+
+        const holidays2026 = {
+            '2026-01-01': '元旦',
+            '2026-01-31': '除夕',
+            '2026-02-01': '春节',
+            '2026-02-02': '春节',
+            '2026-02-03': '春节',
+            '2026-04-04': '清明',
+            '2026-04-05': '清明',
+            '2026-04-06': '清明',
+            '2026-05-01': '劳动节',
+            '2026-06-19': '端午',
+            '2026-09-25': '中秋',
+            '2026-10-01': '国庆',
+            '2026-10-02': '国庆',
+            '2026-10-03': '国庆',
+            '2026-10-04': '国庆',
+            '2026-10-05': '国庆'
+        };
+
+        const weekendDays = [0, 6];
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const year = calendarDate.getFullYear();
+            const month = calendarDate.getMonth();
+
+            document.getElementById('calendarYearMonth').textContent =
+                `${year}.${String(month + 1).padStart(2, '0')}`;
+
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startWeekday = firstDay.getDay();
+            const daysInMonth = lastDay.getDate();
+
+            const prevMonthLast = new Date(year, month, 0);
+            const prevDaysInMonth = prevMonthLast.getDate();
+
+            let html = '';
+            const today = new Date();
+            const todayStr = formatDate(today);
+
+            // 上个月日期
+            for (let i = startWeekday - 1; i >= 0; i--) {
+                const day = prevDaysInMonth - i;
+                html += createCalendarDay(year, month - 1, day, true);
+            }
+
+            // 当月日期
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = formatDate(new Date(year, month, day));
+                const isToday = dateStr === todayStr;
+                const isSelected = dateStr === formatDate(calendarSelectedDate);
+
+                html += createCalendarDay(year, month, day, false, isToday, isSelected, dateStr);
+            }
+
+            // 填充剩余格子
+            const totalCells = startWeekday + daysInMonth;
+            const remainingCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+            for (let day = 1; day <= remainingCells; day++) {
+                html += createCalendarDay(year, month + 1, day, true);
+            }
+
+            grid.innerHTML = html;
+
+            // 同时更新模块3的日历（如果存在）
+            if (document.getElementById('module3CalendarGrid') && module3CalendarDate) {
+                module3CalendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
+                if (calendarSelectedDate) {
+                    module3CalendarSelectedDate = new Date(calendarSelectedDate);
+                }
+                document.getElementById('module3CalendarYearMonth').textContent =
+                    `${module3CalendarDate.getFullYear()}.${String(module3CalendarDate.getMonth() + 1).padStart(2, '0')}`;
+                renderModule3Calendar();
+            }
+        }
+
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getLunarDate(month, day) {
+            const lunarMonth = lunarDates[month + 1];
+            const lunarDay = lunarDays[day - 1];
+            if (day === 1) {
+                return lunarMonth;
+            }
+            return lunarDay;
+        }
+
+        function getWeekNumber(date) {
+            const first = new Date(date.getFullYear(), 0, 1);
+            const day = first.getDay();
+            const dayNum = (day === 0 ? 7 : day) - 1;
+            const offset = (7 - dayNum) % 7;
+            const firstMonday = new Date(first.getTime() + offset * 24 * 60 * 60 * 1000);
+            if (date < firstMonday) {
+                return 53;
+            }
+            const weekNum = Math.floor((date - firstMonday) / (7 * 24 * 60 * 60 * 1000)) + 1;
+            return weekNum;
+        }
+
+        function createCalendarDay(year, month, day, isOtherMonth, isToday = false, isSelected = false, dateStr = '') {
+            const currentDate = new Date(year, month, day);
+            if (!dateStr) {
+                dateStr = formatDate(currentDate);
+            }
+            const weekday = currentDate.getDay();
+            const isWeekend = weekendDays.includes(weekday);
+
+            let classes = 'calendar-day';
+            if (isOtherMonth) classes += ' other-month';
+            if (isToday) classes += ' today';
+            if (isSelected) classes += ' selected';
+
+            const lunarStr = isOtherMonth ? '' : getLunarDate(month, day);
+            const holiday = holidays2026[dateStr];
+            const weekNum = getWeekNumber(currentDate);
+
+            const schedules = getSchedulesByDate(dateStr);
+            let scheduleHtml = '';
+            if (schedules.length > 0) {
+                scheduleHtml = '<div class="calendar-schedule-items">';
+                schedules.forEach((s, idx) => {
+                    if (idx < 2) {
+                        const completedClass = s.completed ? ' schedule-item-completed' : '';
+                        const categoryClass = {
+                            study: 'schedule-item-study',
+                            work: 'schedule-item-work',
+                            life: 'schedule-item-life',
+                            eat: 'schedule-item-eat',
+                            sport: 'schedule-item-sport'
+                        }[s.category] || 'schedule-item-study';
+
+                        scheduleHtml += `<div class="calendar-schedule-item ${categoryClass}${completedClass}">${s.name}</div>`;
+                    }
+                });
+                if (schedules.length > 2) {
+                    scheduleHtml += `<div class="calendar-schedule-item schedule-item-study">+${schedules.length - 2}</div>`;
+                }
+                scheduleHtml += '</div>';
+            }
+
+            const holidayBadge = holiday ? `<div class="calendar-holiday-badge">休</div>` : '';
+            const holidayText = holiday && !isOtherMonth ? `<div class="calendar-day-holiday">${holiday}</div>` : '';
+
+            return `
+                <div class="${classes}" onclick="selectCalendarDate('${dateStr}')">
+                    <div class="calendar-day-weeknum">第${weekNum}周</div>
+                    <div class="calendar-day-number">${day}</div>
+                    ${lunarStr && !isOtherMonth ? `<div class="calendar-day-lunar">${lunarStr}</div>` : ''}
+                    ${holidayText}
+                    ${holidayBadge}
+                    ${scheduleHtml}
+                </div>
+            `;
+        }
+
+        function selectCalendarDate(dateStr) {
+            const [year, month, day] = dateStr.split('-').map(Number);
+            calendarSelectedDate = new Date(year, month - 1, day);
+            calendarDate = new Date(year, month - 1, day);
+
+            // 同步到模块3
+            if (document.getElementById('module3CalendarGrid')) {
+                module3CalendarSelectedDate = new Date(year, month - 1, day);
+                module3CalendarDate = new Date(year, month - 1, day);
+                document.getElementById('module3CalendarYearMonth').textContent =
+                    `${year}.${String(month).padStart(2, '0')}`;
+                renderModule3Calendar();
+            }
+
+            renderCalendar();
+            openScheduleList(dateStr);
+        }
+
+        function goToToday() {
+            const today = getBeijingTime();
+            calendarDate = new Date(today);
+            calendarSelectedDate = new Date(today);
+
+            // 同步到模块3
+            if (document.getElementById('module3CalendarGrid')) {
+                module3CalendarDate = new Date(today);
+                module3CalendarSelectedDate = new Date(today);
+                document.getElementById('module3CalendarYearMonth').textContent =
+                    `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}`;
+                renderModule3Calendar();
+            }
+
+            renderCalendar();
+        }
+
+        function calendarMenu() {
+            alert('菜单功能开发中');
+        }
+
+        function calendarSearch() {
+            alert('搜索功能开发中');
+        }
+
+        function toggleCategoryFilter() {
+            alert('分类筛选开发中');
+        }
+
+        function openYearMonthPicker() {
+            tempYear = calendarDate.getFullYear();
+            tempMonth = calendarDate.getMonth();
+
+            // 生成年份选项
+            const yearOptions = document.getElementById('yearPickerOptions');
+            let yearHtml = '';
+            for (let y = 2020; y <= 2030; y++) {
+                const selectedClass = y === tempYear ? 'selected' : '';
+                yearHtml += `<div class="year-picker-option ${selectedClass}" onclick="selectTempYear(${y})">${y}</div>`;
+            }
+            yearOptions.innerHTML = yearHtml;
+
+            // 生成月份选项
+            const monthOptions = document.getElementById('monthPickerOptions');
+            let monthHtml = '';
+            for (let m = 0; m < 12; m++) {
+                const selectedClass = m === tempMonth ? 'selected' : '';
+                monthHtml += `<div class="year-picker-option ${selectedClass}" onclick="selectTempMonth(${m})">${m + 1}月</div>`;
+            }
+            monthOptions.innerHTML = monthHtml;
+
+            document.getElementById('yearMonthPicker').classList.add('show');
+
+            // 滚动到选中的位置
+            const yearSelected = yearOptions.querySelector('.selected');
+            const monthSelected = monthOptions.querySelector('.selected');
+            if (yearSelected) yearSelected.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (monthSelected) monthSelected.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function closeYearMonthPicker() {
+            document.getElementById('yearMonthPicker').classList.remove('show');
+        }
+
+        function selectTempYear(year) {
+            tempYear = year;
+
+            // 更新选择状态
+            const yearOptions = document.getElementById('yearPickerOptions');
+            yearOptions.querySelectorAll('.year-picker-option').forEach(el => {
+                el.classList.toggle('selected', parseInt(el.textContent) === year);
+            });
+        }
+
+        function selectTempMonth(month) {
+            tempMonth = month;
+
+            // 更新选择状态
+            const monthOptions = document.getElementById('monthPickerOptions');
+            monthOptions.querySelectorAll('.year-picker-option').forEach((el, idx) => {
+                el.classList.toggle('selected', idx === month);
+            });
+        }
+
+        function confirmYearMonth() {
+            calendarDate = new Date(tempYear, tempMonth, 1);
+
+            // 同步到模块3
+            if (document.getElementById('module3CalendarGrid')) {
+                module3CalendarDate = new Date(tempYear, tempMonth, 1);
+                document.getElementById('module3CalendarYearMonth').textContent =
+                    `${tempYear}.${String(tempMonth + 1).padStart(2, '0')}`;
+                renderModule3Calendar();
+            }
+
+            renderCalendar();
+            closeYearMonthPicker();
+        }
+
+        function openNewSchedule() {
+            openNewScheduleFromList();
+        }
+
+        /* 日程列表相关功能 */
+        let scheduleListDate = '';
+
+        function openScheduleList(dateStr) {
+            scheduleListDate = dateStr;
+            const [year, month, day] = dateStr.split('-').map(Number);
+            const date = new Date(year, month - 1, day);
+            const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+            const formattedDate = `${month}月${day}日 ${weekDays[date.getDay()]}`;
+            document.getElementById('scheduleListDate').textContent = formattedDate;
+
+            renderScheduleList();
+            document.getElementById('scheduleListModal').classList.add('show');
+        }
+
+        function closeScheduleList() {
+            document.getElementById('scheduleListModal').classList.remove('show');
+        }
+
+        function renderScheduleList() {
+            const body = document.getElementById('scheduleListBody');
+            const dateSchedules = getSchedulesByDate(scheduleListDate);
+
+            if (dateSchedules.length === 0) {
+                body.innerHTML = `
+                    <div style="text-align: center; color: #8b5cf6; padding: 40px;">
+                        <div style="font-size: 18px; margin-bottom: 8px;">📝 暂无日程</div>
+                        <div style="font-size: 14px;">点击右下角按钮添加新日程</div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 状态按钮配置
+            const statusButtons = [
+                { key: 'pending', label: '待办', bgColor: '#8b5cf6' },
+                { key: 'current', label: '进行中', bgColor: '#f59e0b' },
+                { key: 'incomplete', label: '未完成', bgColor: '#ef4444' },
+                { key: 'completed', label: '已完成', bgColor: '#10b981' }
+            ];
+
+            body.innerHTML = dateSchedules.map((schedule, index) => `
+                <div class="schedule-item">
+                    <div class="schedule-item-check"></div>
+                    <div class="schedule-item-info">
+                        <div class="schedule-item-name">${schedule.name}</div>
+                        <div class="schedule-item-time">${schedule.time}</div>
+                    </div>
+                    <div class="status-buttons" style="display: flex; gap: 4px; flex-wrap: wrap; margin-right: 8px;">
+                        ${statusButtons.map(btn => `
+                            <button
+                                onclick="toggleScheduleStatusFromModal(${index}, '${btn.key}', event)"
+                                class="status-btn"
+                                style="
+                                    padding: 4px 8px;
+                                    font-size: 12px;
+                                    border: none;
+                                    border-radius: 4px;
+                                    cursor: pointer;
+                                    transition: all 0.2s;
+                                    ${schedule.status === btn.key ?
+                                        `background: ${btn.bgColor}; color: white; font-weight: bold;` :
+                                        `background: rgba(139, 92, 246, 0.2); color: #a855f7;`}
+                                "
+                            >${btn.label}</button>
+                        `).join('')}
+                    </div>
+                    <button class="schedule-item-delete" onclick="deleteSchedule(${index}, event)" title="删除">🗑️</button>
+                </div>
+            `).join('');
+        }
+
+        function toggleScheduleStatusFromModal(index, newStatus, event) {
+            event.stopPropagation();
+            updateCalendarSchedule(scheduleListDate, index, { status: newStatus });
+        }
+
+        function deleteSchedule(index, event) {
+            event.stopPropagation();
+            if (!confirm('确定要删除这条日程吗？')) {
+                return;
+            }
+
+            // 使用统一的删除日程函数
+            removeCalendarSchedule(scheduleListDate, index);
+        }
+
+        /* 新建日程相关功能 */
+        let newScheduleData = {
+            name: '',
+            note: '',
+            date: '',
+            startTime: '12:00',
+            endTime: '12:30',
+            allDay: false,
+            reminder: 'onTime',
+            category: 'study'
+        };
+
+        function openNewScheduleFromList() {
+            resetNewSchedule();
+            newScheduleData.date = scheduleListDate;
+            updateNewSchedulePreview();
+            document.getElementById('newScheduleModal').classList.add('show');
+        }
+
+        function setNewScheduleTab(tab) {
+            const tabs = document.querySelectorAll('.new-schedule-tab');
+            tabs.forEach(t => t.classList.remove('active'));
+            if (tab === 'schedule') {
+                tabs[0].classList.add('active');
+            } else {
+                tabs[1].classList.add('active');
+            }
+        }
+
+        function resetNewSchedule() {
+            const now = new Date();
+            newScheduleData = {
+                name: '',
+                note: '',
+                date: formatDate(now),
+                startTime: `${String(now.getHours()).padStart(2, '0')}:00`,
+                endTime: `${String(now.getHours() + 1).padStart(2, '0')}:00`,
+                allDay: false,
+                reminder: 'onTime',
+                category: 'study'
+            };
+            document.getElementById('newScheduleTitle').value = '';
+            document.getElementById('newScheduleNote').value = '';
+        }
+
+        function updateNewSchedulePreview() {
+            const [year, month, day] = newScheduleData.date.split('-').map(Number);
+            let dateText = `${month}月${day}日`;
+
+            if (newScheduleData.allDay) {
+                document.getElementById('newSchedulePreview').textContent = `${dateText} 全天`;
+            } else {
+                document.getElementById('newSchedulePreview').textContent = `${dateText} ${newScheduleData.startTime}-${newScheduleData.endTime}`;
+            }
+        }
+
+        function closeNewSchedule() {
+            document.getElementById('newScheduleModal').classList.remove('show');
+        }
+
+        function saveNewSchedule() {
+            const name = document.getElementById('newScheduleTitle').value.trim();
+            const note = document.getElementById('newScheduleNote').value.trim();
+
+            if (!name) {
+                alert('请输入日程名称！');
+                return;
+            }
+
+            let timeText = '';
+            if (newScheduleData.allDay) {
+                timeText = '全天';
+            } else {
+                timeText = `${newScheduleData.startTime}-${newScheduleData.endTime}`;
+            }
+
+            // 使用统一的添加日程函数
+            const newSchedule = {
+                id: Date.now(),
+                name: name,
+                time: timeText,
+                category: newScheduleData.category,
+                note: note,
+                reminder: newScheduleData.reminder,
+                startTime: newScheduleData.startTime,
+                endTime: newScheduleData.endTime,
+                allDay: newScheduleData.allDay,
+                status: 'pending'
+            };
+
+            addCalendarSchedule(newScheduleData.date, newSchedule);
+            closeNewSchedule();
+
+            alert('日程保存成功！');
+        }
+
+        /* 新建日程时间选择功能 */
+        let timePickerState = {
+            isStart: true,
+            year: new Date().getFullYear(),
+            month: new Date().getMonth(),
+            selectedDay: new Date().getDate(),
+            startHour: 12,
+            startMinute: 0,
+            endHour: 12,
+            endMinute: 30,
+            allDay: false
+        };
+
+        function openNewScheduleTime() {
+            const today = new Date();
+            timePickerState = {
+                isStart: true,
+                year: today.getFullYear(),
+                month: today.getMonth(),
+                selectedDay: today.getDate(),
+                startHour: 12,
+                startMinute: 0,
+                endHour: 12,
+                endMinute: 30,
+                allDay: false
+            };
+            renderTimePicker();
+            document.getElementById('newScheduleTimeModal').classList.add('show');
+        }
+
+        function closeNewScheduleTime() {
+            document.getElementById('newScheduleTimeModal').classList.remove('show');
+        }
+
+        function setTimePickerTab(tab) {
+            timePickerState.isStart = tab === 'start';
+            const tabs = document.querySelectorAll('.time-picker-tab');
+            tabs.forEach((t, idx) => t.classList.remove('active'));
+            tabs[timePickerState.isStart ? 0 : 1].classList.add('active');
+            renderTimePickerWheel();
+        }
+
+        function timePickerPrevMonth() {
+            timePickerState.month--;
+            if (timePickerState.month < 0) {
+                timePickerState.month = 11;
+                timePickerState.year--;
+            }
+            renderTimePicker();
+        }
+
+        function timePickerNextMonth() {
+            timePickerState.month++;
+            if (timePickerState.month > 11) {
+                timePickerState.month = 0;
+                timePickerState.year++;
+            }
+            renderTimePicker();
+        }
+
+        function renderTimePicker() {
+            document.getElementById('timePickerCalendarTitle').textContent =
+                `${timePickerState.year}年${timePickerState.month + 1}月`;
+
+            const firstDay = new Date(timePickerState.year, timePickerState.month, 1);
+            const lastDay = new Date(timePickerState.year, timePickerState.month + 1, 0);
+            const startWeekday = firstDay.getDay();
+
+            let html = '';
+            const today = new Date();
+            const isCurrentMonth = today.getFullYear() === timePickerState.year &&
+                                   today.getMonth() === timePickerState.month;
+
+            // 添加上月日期
+            for (let i = startWeekday - 1; i >= 0; i--) {
+                const prevMonthLastDay = new Date(timePickerState.year, timePickerState.month, 0).getDate();
+                const day = prevMonthLastDay - i;
+                html += `<button class="time-picker-day" style="opacity: 0.3;">${day}</button>`;
+            }
+
+            // 添加当月日期
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                let classes = 'time-picker-day';
+                if (isCurrentMonth && today.getDate() === day) classes += ' today';
+                if (timePickerState.selectedDay === day) classes += ' selected';
+                html += `<button class="${classes}" onclick="selectTimePickerDay(${day})">${day}</button>`;
+            }
+
+            document.getElementById('timePickerCalendarGrid').innerHTML = html;
+            renderTimePickerWheel();
+        }
+
+        function selectTimePickerDay(day) {
+            timePickerState.selectedDay = day;
+            renderTimePicker();
+        }
+
+        function toggleTimePickerAllDay() {
+            timePickerState.allDay = document.getElementById('timePickerAllDay').checked;
+            document.getElementById('timePickerWheelContainer').style.display =
+                timePickerState.allDay ? 'none' : 'flex';
+        }
+
+        function renderTimePickerWheel() {
+            const container = timePickerState.isStart ?
+                'timePickerHour' : 'timePickerHour';
+
+            let html = '';
+            const targetHour = timePickerState.isStart ?
+                timePickerState.startHour : timePickerState.endHour;
+
+            for (let h = 0; h <= 23; h++) {
+                const isSelected = h === targetHour;
+                html += `<button class="time-picker-wheel-item ${isSelected ? 'selected' : ''}"
+                        onclick="selectTimePickerHour(${h})">${String(h).padStart(2, '0')}</button>`;
+            }
+            document.getElementById(container).innerHTML = html;
+        }
+
+        function selectTimePickerHour(hour) {
+            if (timePickerState.isStart) {
+                timePickerState.startHour = hour;
+            } else {
+                timePickerState.endHour = hour;
+            }
+            renderTimePickerWheel();
+        }
+
+        function confirmNewScheduleTime() {
+            newScheduleData.date = formatDate(new Date(
+                timePickerState.year,
+                timePickerState.month,
+                timePickerState.selectedDay
+            ));
+            newScheduleData.allDay = timePickerState.allDay;
+            newScheduleData.startTime = `${String(timePickerState.startHour).padStart(2, '0')}:${String(timePickerState.startMinute).padStart(2, '0')}`;
+            newScheduleData.endTime = `${String(timePickerState.endHour).padStart(2, '0')}:${String(timePickerState.endMinute).padStart(2, '0')}`;
+
+            updateNewSchedulePreview();
+            closeNewScheduleTime();
+        }
+
+        /* 提醒选择功能 */
+        let selectedReminder = 'onTime';
+
+        function openNewScheduleReminder() {
+            renderReminderOptions();
+            document.getElementById('reminderModal').classList.add('show');
+        }
+
+        function closeReminder() {
+            document.getElementById('reminderModal').classList.remove('show');
+        }
+
+        function renderReminderOptions() {
+            const options = document.querySelectorAll('.reminder-option');
+            options.forEach(opt => {
+                if (opt.textContent.includes('准时')) {
+                    opt.classList.toggle('selected', selectedReminder === 'onTime');
+                } else if (opt.textContent.includes('提前5分钟')) {
+                    opt.classList.toggle('selected', selectedReminder === '5min');
+                } else if (opt.textContent.includes('提前30分钟')) {
+                    opt.classList.toggle('selected', selectedReminder === '30min');
+                } else if (opt.textContent.includes('提前1小时')) {
+                    opt.classList.toggle('selected', selectedReminder === '1h');
+                } else if (opt.textContent.includes('提前1天')) {
+                    opt.classList.toggle('selected', selectedReminder === '1d');
+                } else if (opt.textContent.includes('不提醒')) {
+                    opt.classList.toggle('selected', selectedReminder === 'none');
+                }
+            });
+        }
+
+        function selectReminder(reminder) {
+            selectedReminder = reminder;
+            renderReminderOptions();
+        }
+
+        function confirmReminder() {
+            newScheduleData.reminder = selectedReminder;
+            closeReminder();
+        }
+
+        /* 项目分类选择功能 */
+        let selectedCategory = 'study';
+
+        function openNewScheduleCategory() {
+            renderCategoryOptions();
+            document.getElementById('categoryModal').classList.add('show');
+        }
+
+        function closeCategory() {
+            document.getElementById('categoryModal').classList.remove('show');
+        }
+
+        function renderCategoryOptions() {
+            const options = document.querySelectorAll('.category-option');
+            options.forEach(opt => {
+                if (opt.textContent.includes('学习')) {
+                    opt.classList.toggle('selected', selectedCategory === 'study');
+                } else if (opt.textContent.includes('工作')) {
+                    opt.classList.toggle('selected', selectedCategory === 'work');
+                } else if (opt.textContent.includes('生活')) {
+                    opt.classList.toggle('selected', selectedCategory === 'life');
+                } else if (opt.textContent.includes('锻炼')) {
+                    opt.classList.toggle('selected', selectedCategory === 'exercise');
+                } else if (opt.textContent.includes('作息')) {
+                    opt.classList.toggle('selected', selectedCategory === 'schedule');
+                }
+            });
+        }
+
+        function selectCategory(category) {
+            selectedCategory = category;
+            renderCategoryOptions();
+        }
+
+        function openNewCategory() {
+            const name = prompt('请输入新项目分类名称：');
+            if (name) alert('新增项目分类功能开发中');
+        }
+
+        function confirmCategory() {
+            newScheduleData.category = selectedCategory;
+            closeCategory();
+        }
+
+        /* 全局唯一数据源 - 模块3和模块6共用 */
+        let globalSchedules = [
+            { id: 1, name: '学习数学', time: '09:00-11:00', category: 'study', date: '2026-04-30', status: 'pending', startTime: '09:00', endTime: '11:00', allDay: false, reminder: 'onTime' },
+            { id: 2, name: '项目报告', time: '14:00-16:00', category: 'work', date: '2026-04-30', status: 'pending', startTime: '14:00', endTime: '16:00', allDay: false, reminder: 'onTime' },
+            { id: 3, name: '劳动节休息', time: '全天', category: 'life', date: '2026-05-01', status: 'pending', startTime: '', endTime: '', allDay: true, reminder: 'onTime' }
+        ];
+
+        /* 统一更新函数 - 重新渲染所有相关视图 */
+        function updateSchedules() {
+            // 模块3重新渲染所有视图（周/日/月）
+            if (document.getElementById('scheduleListBody')) renderScheduleList();
+            if (document.getElementById('module3CalendarGrid')) renderModule3Calendar();
+            if (document.getElementById('scheduleList')) updateScheduleList();
+
+            // 模块6重新渲染月视图
+            if (document.getElementById('calendarGrid')) renderCalendar();
+
+            // 保持兼容性
+            updateScheduleDataWithCalendar();
+        }
+
+        /* 辅助函数：从globalSchedules获取指定日期的日程列表 */
+        function getSchedulesByDate(dateStr) {
+            return globalSchedules.filter(s => s.date === dateStr);
+        }
+
+        /* 辅助函数：获取所有日期的日程（兼容旧数据格式） */
+        function getSchedulesByDateMap() {
+            const dateMap = {};
+            globalSchedules.forEach(schedule => {
+                if (!dateMap[schedule.date]) {
+                    dateMap[schedule.date] = [];
+                }
+                dateMap[schedule.date].push(schedule);
+            });
+            return dateMap;
+        }
+
+        /* 辅助函数：获取日程在globalSchedules中的索引 */
+        function getScheduleIndexById(id) {
+            return globalSchedules.findIndex(s => s.id === id);
+        }
+
+        /* 保持兼容性的旧变量和函数 */
+        let calendarSchedules = {};
+
+        function updateScheduleDataWithCalendar() {
+            // 将globalSchedules同步到calendarSchedules（保持兼容性）
+            calendarSchedules = getSchedulesByDateMap();
+        }
+
+        // 模块2项目管理功能
+        let myProjects = [
+            { id: 1, name: '学习', icon: '📚', color: '#8b5cf6', key: 'study' },
+            { id: 2, name: '工作', icon: '💼', color: '#f59e0b', key: 'work' },
+            { id: 3, name: '作息', icon: '😴', color: '#10b981', key: 'schedule' },
+            { id: 4, name: '饮食', icon: '🍱', color: '#ef4444', key: 'eat' },
+            { id: 5, name: '运动', icon: '🏃', color: '#06b6d4', key: 'exercise' }
+        ];
+        let selectedProjectKey = null;
+
+        const iconOptions = ['📚', '💼', '😴', '🍱', '🏃', '🎯', '💻', '📖', '🎨', '🎵', '🏠', '🌱', '⚡', '💡', '🎮', '📱', '📷', '🎬'];
+        const colorOptions = ['#ef4444', '#f59e0b', '#eab308', '#22c55e', '#14b8a6', '#06b6d4', '#8b5cf6', '#a855f7', '#f472b6', '#f97316', '#f87171', '#84cc16'];
+        let tempProjectName = '';
+        let tempIcon = iconOptions[0];
+        let tempColor = colorOptions[0];
+
+        function renderProjectList() {
+            const listEl = document.getElementById('projectList');
+            listEl.innerHTML = myProjects.map(proj => {
+                const activeClass = proj.key === selectedProjectKey ? 'active' : '';
+                return `
+                    <div class="project-item ${activeClass}" onclick="selectProject('${proj.key}')">
+                        <div class="project-icon" style="background: ${proj.color}25;">${proj.icon}</div>
+                        <div class="project-name">${proj.name}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectProject(key) {
+            selectedProjectKey = key;
+            renderProjectList();
+            highlightDimensionCard(key);
+            updateProjectManagement(key);
+        }
+
+        function highlightDimensionCard(key) {
+            // 找到对应的dimension-card并高亮
+            const cards = document.querySelectorAll('.progress-card');
+            const keyMap = { 'study': 0, 'work': 1, 'schedule': 2, 'eat': 3, 'exercise': 4 };
+            if (typeof keyMap[key] !== 'undefined' && cards[keyMap[key]]) {
+                cards.forEach((card, idx) => {
+                    if (idx === keyMap[key]) {
+                        card.style.boxShadow = '0 0 20px rgba(139,92,246,0.5)';
+                        card.style.border = '2px solid #8b5cf6';
+                    } else {
+                        card.style.boxShadow = '';
+                        card.style.border = '1px solid rgba(139,92,246,0.2)';
+                    }
+                });
+            }
+        }
+
+        function updateProjectManagement(key) {
+            // 更新模块4（完成情况与改善跟踪）的数据
+            updateModule4WithProject(key);
+            // 更新模块3（日程管理）的数据
+            updateModule3WithProject(key);
+        }
+
+        function updateModule4WithProject(key) {
+            // 这里可以根据选中的项目更新模块4的数据
+            // 目前使用模拟数据，实际项目中可以根据项目key切换数据
+            const summaryBar = document.getElementById('summaryBar');
+            const project = myProjects.find(p => p.key === key);
+            if (project) {
+                summaryBar.innerHTML = `
+                    <div class="summary-item">
+                        <div class="summary-value">8</div>
+                        <div class="summary-label">${project.name}总任务</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value" style="color: #10b981;">5</div>
+                        <div class="summary-label">已完成</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value" style="color: #ef4444;">2</div>
+                        <div class="summary-label">未完成</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-value" style="color: #f59e0b;">63%</div>
+                        <div class="summary-label">完成率</div>
+                    </div>
+                `;
+            }
+        }
+
+        function updateModule3WithProject(key) {
+            // 这里可以根据选中的项目过滤模块3的日程数据
+        }
+
+        function openManageProject() {
+            renderManageProjectList();
+            document.getElementById('manageProjectModal').classList.add('show');
+        }
+
+        function closeManageProject() {
+            document.getElementById('manageProjectModal').classList.remove('show');
+        }
+
+        function renderManageProjectList() {
+            const listEl = document.getElementById('manageProjectList');
+            listEl.innerHTML = myProjects.map(proj => {
+                return `
+                    <div class="manage-project-item">
+                        <div class="manage-project-icon" style="background: ${proj.color}25;">${proj.icon}</div>
+                        <div class="manage-project-name">${proj.name}</div>
+                        <div class="manage-project-actions">
+                            <button class="manage-project-btn rename" onclick="renameProject(${proj.id})">重命名</button>
+                            <button class="manage-project-btn delete" onclick="deleteProject(${proj.id})">删除</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renameProject(id) {
+            const project = myProjects.find(p => p.id === id);
+            if (!project) return;
+            const newName = prompt('请输入新的项目名称', project.name);
+            if (newName && newName.trim()) {
+                project.name = newName.trim();
+                renderProjectList();
+                renderManageProjectList();
+                updateProgressGridWithProjects();
+            }
+        }
+
+        function deleteProject(id) {
+            if (!confirm('确定要删除这个项目吗？')) return;
+            myProjects = myProjects.filter(p => p.id !== id);
+            renderProjectList();
+            renderManageProjectList();
+            updateProgressGridWithProjects();
+        }
+
+        function openNewProject() {
+            initNewProjectForm();
+            document.getElementById('newProjectModal').classList.add('show');
+        }
+
+        function openNewProjectFromManage() {
+            closeManageProject();
+            openNewProject();
+        }
+
+        function closeNewProject() {
+            document.getElementById('newProjectModal').classList.remove('show');
+        }
+
+        function initNewProjectForm() {
+            tempProjectName = '';
+            tempIcon = iconOptions[0];
+            tempColor = colorOptions[0];
+
+            document.getElementById('newProjectName').value = '';
+            renderIconGrid();
+            renderColorGrid();
+        }
+
+        function renderIconGrid() {
+            const gridEl = document.getElementById('iconGrid');
+            gridEl.innerHTML = iconOptions.map(icon => {
+                const selectedClass = icon === tempIcon ? 'selected' : '';
+                return `<div class="icon-option ${selectedClass}" onclick="selectTempIcon('${icon}')">${icon}</div>`;
+            }).join('');
+        }
+
+        function selectTempIcon(icon) {
+            tempIcon = icon;
+            renderIconGrid();
+        }
+
+        function renderColorGrid() {
+            const gridEl = document.getElementById('colorGrid');
+            gridEl.innerHTML = colorOptions.map(color => {
+                const selectedClass = color === tempColor ? 'selected' : '';
+                return `<div class="color-option ${selectedClass}" style="background: ${color};" onclick="selectTempColor('${color}')"></div>`;
+            }).join('');
+        }
+
+        function selectTempColor(color) {
+            tempColor = color;
+            renderColorGrid();
+        }
+
+        function confirmNewProject() {
+            const nameEl = document.getElementById('newProjectName');
+            const name = nameEl.value.trim();
+            if (!name) {
+                alert('请输入项目名称');
+                return;
+            }
+
+            const newProject = {
+                id: Date.now(),
+                name: name,
+                icon: tempIcon,
+                color: tempColor,
+                key: `custom_${Date.now()}`
+            };
+            myProjects.push(newProject);
+
+            renderProjectList();
+            updateProgressGridWithProjects();
+
+            closeNewProject();
+        }
+
+
+
+        function updateProgressGridWithProjects() {
+            const progressGrid = document.getElementById('progressGrid');
+            const categoryData = myProjects.map(proj => {
+                const total = Math.floor(Math.random() * 5) + 3;
+                const completed = Math.floor(Math.random() * total);
+                const rate = Math.round((completed / total) * 100);
+
+                return {
+                    category: proj.name,
+                    target: total,
+                    actual: completed,
+                    rate: rate
+                };
+            });
+
+            progressGrid.innerHTML = categoryData.map(item => `
+                <div class="progress-card">
+                    <div class="progress-title">${item.category}</div>
+                    <div class="progress-values">
+                        <span>目标: ${item.target}</span>
+                        <span>实际: ${item.actual}</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${item.rate}%"></div>
+                    </div>
+                    <div class="progress-percent" style="color: ${item.rate >= 80 ? '#10b981' : item.rate >= 50 ? '#f59e0b' : '#ef4444'}">
+                        ${item.rate}%
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 悬浮按钮拖拽功能
+        function initFloatingDrag() {
+            const btn = document.getElementById('floatingAddBtn');
+            if (!btn) return;
+
+            // 从本地存储恢复位置
+            const savedPosition = localStorage.getItem('floatingBtnPosition');
+            if (savedPosition) {
+                const pos = JSON.parse(savedPosition);
+                btn.style.left = pos.left + 'px';
+                btn.style.bottom = pos.bottom + 'px';
+                btn.style.right = 'auto';
+            }
+
+            btn.addEventListener('mousedown', function(e) {
+                if (e.button !== 0) return;
+
+                isDragging = true;
+                btn.classList.add('dragging');
+
+                startX = e.clientX;
+                startY = e.clientY;
+
+                // 获取当前位置
+                const rect = btn.getBoundingClientRect();
+                startLeft = rect.left;
+                startBottom = window.innerHeight - rect.bottom;
+
+                // 阻止默认事件
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!isDragging) return;
+
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+
+                let newLeft = startLeft + deltaX;
+                let newBottom = startBottom - deltaY;
+
+                // 边界检测
+                const btnWidth = btn.offsetWidth;
+                const btnHeight = btn.offsetHeight;
+
+                newLeft = Math.max(0, Math.min(window.innerWidth - btnWidth, newLeft));
+                newBottom = Math.max(0, Math.min(window.innerHeight - btnHeight, newBottom));
+
+                btn.style.left = newLeft + 'px';
+                btn.style.bottom = newBottom + 'px';
+                btn.style.right = 'auto';
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (!isDragging) return;
+
+                isDragging = false;
+                btn.classList.remove('dragging');
+
+                // 保存位置到本地存储
+                const btn = document.getElementById('floatingAddBtn');
+                if (btn) {
+                    localStorage.setItem('floatingBtnPosition', JSON.stringify({
+                        left: parseInt(btn.style.left) || 0,
+                        bottom: parseInt(btn.style.bottom) || 0
+                    }));
+                }
+            });
+        }
+
+        function updateDashboard() {
+            updateWeekTabs();
+            updateScheduleList();
+            // 使用项目相关的进度网格更新函数
+            updateProgressGridWithProjects();
+            updateSummaryBar();
+            updateImprovementTable();
+            updateTrendChart();
+        }
+
+        function realTimeUpdate() {
+            updateBeijingTimeDisplay();
+            updateScheduleList();
+            updateProgressGridWithProjects();
+        }
+
+        window.addEventListener('resize', function() {
+            if (trendChart) trendChart.resize();
+        });
+
+        function init() {
+            initData();
+            // 初始化项目列表和进度网格
+            renderProjectList();
+            updateProgressGridWithProjects();
+            updateDashboard();
+            renderCalendar();
+            initFloatingDrag();
+
+            // 初始化模块3视图为"今"
+            setModule3View('today');
+
+            setInterval(updateBeijingTimeDisplay, 1000);
+            setInterval(realTimeUpdate, 30000);
+        }
+
+        init();
+    </script>
+        </div>
+    </div>
+</body>
+</html>

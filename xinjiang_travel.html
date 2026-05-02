@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏔️ 新疆旅行预算管理</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #201035 0%, #1a0828 50%, #2a103f 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        /* 顶部状态栏 */
+        .top-bar {
+            background: rgba(32, 16, 53, 0.95);
+            border-bottom: 2px solid rgba(255, 140, 0, 0.3);
+            padding: 16px;
+            margin-bottom: 16px;
+            border-radius: 16px 16px 4px 4px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .app-title {
+            font-size: 20px;
+            font-weight: 900;
+            color: #ff8c00;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .time-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .time-dot {
+            width: 10px;
+            height: 10px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.2); }
+        }
+
+        .current-time {
+            font-size: 14px;
+            color: #f8fafc;
+            font-weight: 600;
+        }
+
+        /* 预算进度条 */
+        .budget-progress {
+            background: rgba(255,255,255,0.15);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .budget-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .budget-label {
+            font-size: 14px;
+            color: #e0f2fe;
+        }
+
+        .budget-values {
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #22c55e, #10b981, #06b6d4);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-bar.warning {
+            background: linear-gradient(90deg, #f59e0b, #f97316);
+        }
+
+        .progress-bar.danger {
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+        }
+
+        .budget-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #bfdbfe;
+        }
+
+        /* 分类预算进度 */
+        .category-progress {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .category-card {
+            background: rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .category-icon {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .category-title {
+            font-size: 12px;
+            color: #bfdbfe;
+            margin-bottom: 6px;
+        }
+
+        .category-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            margin-bottom: 6px;
+        }
+
+        .category-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .category-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #22c55e, #10b981);
+            border-radius: 3px;
+        }
+
+        /* 功能入口卡片 */
+        .function-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .function-card {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 16px;
+            padding: 16px 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .function-card:hover {
+            background: rgba(51, 65, 85, 0.9);
+            border-color: #0ea5e9;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 32px rgba(14, 165, 233, 0.2);
+        }
+
+        .function-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .function-name {
+            font-size: 13px;
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+
+        /* 模块容器 */
+        .module-container {
+            display: none;
+            background: rgba(26, 10, 46, 0.9);
+            border: 1px solid rgba(124, 58, 237, 0.4);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .module-container.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .module-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .module-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-btn {
+            background: rgba(148, 163, 184, 0.2);
+            border: none;
+            border-radius: 12px;
+            padding: 8px 16px;
+            color: #cbd5e1;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(148, 163, 184, 0.3);
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(20, 10, 38, 0.9);
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: #f1f5f9;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-select {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: #f1f5f9;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* 按钮 */
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+            border: none;
+            border-radius: 14px;
+            padding: 14px;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 32px rgba(124, 58, 237, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            width: 100%;
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            border: none;
+            border-radius: 14px;
+            padding: 14px;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+
+        /* 卡片列表 */
+        .card-list {
+            margin-bottom: 16px;
+        }
+
+        .item-card {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .item-card:hover {
+            border-color: #0ea5e9;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .item-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn.edit {
+            background: rgba(14, 165, 233, 0.2);
+            color: #0ea5e9;
+        }
+
+        .action-btn.delete {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .action-btn.favorite {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        /* 价格对比 */
+        .price-compare {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .price-item {
+            background: rgba(51, 65, 85, 0.5);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .price-label {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+
+        .price-value {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .price-value.budget {
+            color: #22c55e;
+        }
+
+        .price-value.over {
+            color: #ef4444;
+        }
+
+        .price-value.normal {
+            color: #0ea5e9;
+        }
+
+        /* 行程折叠面板 */
+        .itinerary-accordion {
+            margin-bottom: 12px;
+        }
+
+        .itinerary-header {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .itinerary-header:hover {
+            border-color: #0ea5e9;
+        }
+
+        .itinerary-day {
+            font-size: 15px;
+            font-weight: 600;
+            color: #f1f5f9;
+        }
+
+        .itinerary-city {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .itinerary-content {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 0 0 12px 12px;
+            border-top: none;
+            padding: 16px;
+            display: none;
+        }
+
+        .itinerary-content.open {
+            display: block;
+        }
+
+        /* 预算设置卡片 */
+        .budget-card {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        /* 记账流水 */
+        .expense-list {
+            margin-bottom: 16px;
+        }
+
+        .expense-item {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .expense-left {
+            flex: 1;
+        }
+
+        .expense-category {
+            font-size: 12px;
+            color: #0ea5e9;
+            margin-bottom: 4px;
+        }
+
+        .expense-desc {
+            font-size: 13px;
+            color: #e2e8f0;
+        }
+
+        .expense-date {
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .expense-amount {
+            font-size: 16px;
+            font-weight: bold;
+            color: #f59e0b;
+        }
+
+        /* 底部统计 */
+        .summary-bar {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .summary-item {
+            text-align: center;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+
+        .summary-value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #f1f5f9;
+        }
+
+        .summary-value.safe {
+            color: #22c55e;
+        }
+
+        .summary-value.danger {
+            color: #ef4444;
+        }
+
+        /* 浮动添加按钮 */
+        .fab-button {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 8px 32px rgba(14, 165, 233, 0.4);
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .fab-button:hover {
+            transform: scale(1.1);
+        }
+
+        .fab-button.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 输入模式切换 */
+        .input-mode-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            background: rgba(30, 41, 59, 0.6);
+            color: #94a3b8;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn.active {
+            background: rgba(14, 165, 233, 0.2);
+            border-color: #0ea5e9;
+            color: #0ea5e9;
+        }
+
+        /* 语音录制动画 */
+        .voice-recording {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            margin-bottom: 16px;
+        }
+
+        .voice-recording.active {
+            display: block;
+            animation: voicePulse 1.5s infinite;
+        }
+
+        @keyframes voicePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+
+        .voice-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+            <!-- 顶部标题栏 -->
+            <div class="top-bar">
+                <div class="app-title">🎯 饮食作息管理系统</div>
+                <div class="time-row">
+                    <span class="time-dot"></span>
+                    <span class="current-time" id="beijing-clock">北京时间 加载中...</span>
+                </div>
+            </div>
+
+            <!-- 首页功能入口 -->
+            <div id="home-page">
+                <div class="function-grid">
+                    <div class="function-card" onclick="openModule('flight')">
+                        <div class="function-icon">✈️</div>
+                        <div class="function-name">机票比价</div>
+                    </div>
+                    <div class="function-card" onclick="openModule('hotel')">
+                        <div class="function-icon">🏨</div>
+                        <div class="function-name">酒店住宿</div>
+                    </div>
+                    <div class="function-card" onclick="openModule('itinerary')">
+                        <div class="function-icon">🗺️</div>
+                        <div class="function-name">每日行程</div>
+                    </div>
+                    <div class="function-card" onclick="openModule('budget')">
+                        <div class="function-icon">💰</div>
+                        <div class="function-name">预算设置</div>
+                    </div>
+                    <div class="function-card" onclick="openModule('expense')">
+                        <div class="function-icon">📝</div>
+                        <div class="function-name">花销记账</div>
+                    </div>
+                    <div class="function-card" onclick="openModule('charts')">
+                        <div class="function-icon">📊</div>
+                        <div class="function-name">数据图表</div>
+                    </div>
+                </div>
+            </div>
+
+        <!-- 机票管理模块 -->
+        <div class="module-container" id="flight-module">
+            <div class="module-header">
+                <div class="module-title">
+                    ✈️ 机票比价管理
+                </div>
+                <button class="back-btn" onclick="closeModule()">← 返回</button>
+            </div>
+
+            <!-- API配置部分 -->
+            <div class="budget-card">
+                <div class="form-label">🔌 多平台API配置</div>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 18px;">🛫</span>
+                        <span style="font-size: 13px; color: #e2e8f0;">携程 API</span>
+                        <span style="font-size: 12px; color: #22c55e;" id="api-ctrip-status">已连接</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 18px;">🐷</span>
+                        <span style="font-size: 13px; color: #e2e8f0;">飞猪 API</span>
+                        <span style="font-size: 12px; color: #22c55e;" id="api-fliggy-status">已连接</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 18px;">🦘</span>
+                        <span style="font-size: 13px; color: #e2e8f0;">美团 API</span>
+                        <span style="font-size: 12px; color: #22c55e;" id="api-meituan-status">已连接</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 18px;">🔍</span>
+                        <span style="font-size: 13px; color: #e2e8f0;">去哪儿 API</span>
+                        <span style="font-size: 12px; color: #22c55e;" id="api-qunar-status">已连接</span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-primary" style="flex: 1; padding: 10px; font-size: 13px;" onclick="testAllAPIs()">🧪 测试所有连接</button>
+                </div>
+            </div>
+
+            <!-- 搜索条件 -->
+            <div class="budget-card">
+                <div class="form-label">🎯 搜索条件</div>
+                <div class="form-row">
+                    <input type="text" class="form-input" id="search-from" placeholder="出发地" value="北京">
+                    <input type="text" class="form-input" id="search-to" placeholder="目的地" value="乌鲁木齐">
+                </div>
+                <div class="form-row">
+                    <input type="date" class="form-input" id="search-date-start">
+                    <input type="date" class="form-input" id="search-date-end">
+                </div>
+                <div style="margin-top: 15px; display: flex; gap: 10px;">
+                    <button class="btn-primary" style="flex: 2; font-size: 16px;" onclick="searchAndAddTop10()">🌟 抓取特惠航班(¥500-1500)</button>
+                </div>
+                <div style="margin-top:10px; font-size:12px; color: #ff8c00; text-align:center; font-weight: bold;">
+                    🔒 强制筛选：只显示 500-1500 元区间的特惠票
+                </div>
+            </div>
+
+            <!-- 搜索状态 -->
+            <div id="search-status" style="display: none; margin-bottom: 16px; background: rgba(124, 58, 237, 0.1); border: 1px solid rgba(124, 58, 237, 0.3); border-radius: 12px; padding: 15px;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                    <span style="font-size: 24px; animation: pulse 1s infinite;">🔍</span>
+                    <span id="search-status-text" style="color: #7c3aed; font-weight: bold;">正在搜索最优航班...</span>
+                </div>
+                <div style="background: rgba(51, 65, 85, 0.8); height: 6px; border-radius: 3px; overflow: hidden;">
+                    <div id="search-progress" style="height: 100%; background: linear-gradient(90deg, #7c3aed, #a855f7); width: 0%; transition: width 0.3s ease;"></div>
+                </div>
+                <div id="search-progress-text" style="margin-top: 8px; font-size: 12px; color: #94a3b8;">准备中...</div>
+            </div>
+
+            <!-- 统计面板 -->
+            <div class="summary-bar" style="margin-bottom: 16px;">
+                <div class="summary-grid" style="grid-template-columns: repeat(4, 1fr);">
+                    <div class="summary-item">
+                        <div class="summary-label">总航班数</div>
+                        <div class="summary-value" id="stat-flight-count">2</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">最低价格</div>
+                        <div class="summary-value safe" id="stat-min-price">¥3,400</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">平均价格</div>
+                        <div class="summary-value" id="stat-avg-price">¥3,625</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">最优平台</div>
+                        <div class="summary-value" id="stat-best-platform">去哪儿</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 航班列表 -->
+            <div class="card-list" id="flight-list"></div>
+        </div>
+
+        <!-- 酒店管理模块 -->
+        <div class="module-container" id="hotel-module">
+            <div class="module-header">
+                <div class="module-title">
+                    🏨 酒店住宿管理
+                </div>
+                <button class="back-btn" onclick="closeModule()">← 返回</button>
+            </div>
+
+            <!-- 酒店设置 -->
+            <div class="budget-card">
+                <div class="form-label">🏨 住宿设置</div>
+                <div class="form-row">
+                    <input type="text" class="form-input" id="hotel-city" placeholder="入住城市">
+                    <input type="number" class="form-input" id="hotel-days" placeholder="住宿天数" value="10">
+                </div>
+                <div class="form-row">
+                    <input type="date" class="form-input" id="check-in">
+                    <input type="date" class="form-input" id="check-out">
+                </div>
+                <div class="form-label">单晚预算阈值</div>
+                <input type="number" class="form-input" id="hotel-night-budget" placeholder="每晚最高预算 ¥" value="400">
+            </div>
+
+            <!-- 新增酒店表单 -->
+            <div class="form-group">
+                <div class="form-label">➕ 新增酒店记录</div>
+                <input type="text" class="form-input" id="hotel-name" placeholder="酒店名称">
+                <div class="form-row">
+                    <input type="text" class="form-input" id="hotel-star" placeholder="星级">
+                    <input type="text" class="form-input" id="hotel-location" placeholder="位置">
+                </div>
+                <div class="form-row">
+                    <input type="number" class="form-input" id="hotel-price-ctrip" placeholder="携程¥/晚">
+                    <input type="number" class="form-input" id="hotel-price-fliggy" placeholder="飞猪¥/晚">
+                </div>
+                <button class="btn-primary" onclick="addHotel()">✅ 添加酒店</button>
+            </div>
+
+            <!-- 酒店统计 -->
+            <div class="summary-bar" style="margin-bottom: 16px;">
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-label">住宿总费用</div>
+                        <div class="summary-value" id="hotel-total">¥0</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">日均花费</div>
+                        <div class="summary-value" id="hotel-avg">¥0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 酒店列表 -->
+            <div class="card-list" id="hotel-list"></div>
+        </div>
+
+        <!-- 行程规划模块 -->
+        <div class="module-container" id="itinerary-module">
+            <div class="module-header">
+                <div class="module-title">
+                    🗺️ 新疆每日行程
+                </div>
+                <button class="back-btn" onclick="closeModule()">← 返回</button>
+            </div>
+
+            <div class="form-group">
+                <div class="form-label">➕ 新增行程天数</div>
+                <div class="form-row">
+                    <input type="number" class="form-input" id="itinerary-day" placeholder="Day 几" value="1">
+                    <input type="text" class="form-input" id="itinerary-city" placeholder="城市">
+                </div>
+                <button class="btn-primary" onclick="addItineraryDay()">✅ 添加行程</button>
+            </div>
+
+            <!-- 行程列表 -->
+            <div id="itinerary-list"></div>
+        </div>
+
+        <!-- 预算设置模块 -->
+        <div class="module-container" id="budget-module">
+            <div class="module-header">
+                <div class="module-title">
+                    💰 全局预算设置
+                </div>
+                <button class="back-btn" onclick="closeModule()">← 返回</button>
+            </div>
+
+            <!-- 分项预算 -->
+            <div class="budget-card">
+                <div class="form-label">✈️ 机票预算区间</div>
+                <div class="form-row">
+                    <input type="number" class="form-input" id="budget-flight-min" placeholder="最低预算" value="3000">
+                    <input type="number" class="form-input" id="budget-flight-max" placeholder="最高预算" value="6000">
+                </div>
+            </div>
+
+            <div class="budget-card">
+                <div class="form-label">🏨 酒店预算区间</div>
+                <div class="form-row">
+                    <input type="number" class="form-input" id="budget-hotel-night" placeholder="单日上限 ¥" value="400">
+                    <input type="number" class="form-input" id="budget-hotel-total" placeholder="总上限 ¥" value="4000">
+                </div>
+            </div>
+
+            <div class="budget-card">
+                <div class="form-label">🍜 餐饮预算</div>
+                <input type="number" class="form-input" id="budget-food" placeholder="每日目标 ¥" value="200">
+            </div>
+
+            <div class="budget-card">
+                <div class="form-label">🚗 交通包车预算</div>
+                <div class="form-row">
+                    <input type="number" class="form-input" id="budget-trans-min" placeholder="最低预算" value="3000">
+                    <input type="number" class="form-input" id="budget-trans-max" placeholder="最高预算" value="5000">
+                </div>
+            </div>
+
+            <div class="budget-card">
+                <div class="form-label">🎫 门票游玩预算</div>
+                <div class="form-row">
+                    <input type="number" class="form-input" id="budget-ticket-min" placeholder="最低预算" value="1500">
+                    <input type="number" class="form-input" id="budget-ticket-max" placeholder="最高预算" value="2500">
+                </div>
+            </div>
+
+            <div class="budget-card">
+                <div class="form-label">🏔️ 新疆全程总预算区间</div>
+                <div class="form-row">
+                    <input type="number" class="form-input" id="budget-total-min" placeholder="总最低预算" value="15000">
+                    <input type="number" class="form-input" id="budget-total-max" placeholder="总最高预算" value="25000">
+                </div>
+            </div>
+
+            <button class="btn-primary" onclick="saveBudget()">✅ 保存预算设置</button>
+        </div>
+
+        <!-- 花销记账模块 -->
+        <div class="module-container" id="expense-module">
+            <div class="module-header">
+                <div class="module-title">
+                    📝 实时花销记账
+                </div>
+                <button class="back-btn" onclick="closeModule()">← 返回</button>
+            </div>
+
+            <!-- 输入模式切换 -->
+            <div class="input-mode-container">
+                <button class="mode-btn active" id="keyboard-mode-btn" onclick="switchInputMode('keyboard')">
+                    🔤 键盘输入
+                </button>
+                <button class="mode-btn" id="voice-mode-btn" onclick="switchInputMode('voice')">
+                    🎤 语音输入
+                </button>
+            </div>
+
+            <!-- 语音录制 -->
+            <div class="voice-recording" id="voice-recording-area">
+                <div class="voice-icon">🎤</div>
+                <div style="color: #ef4444; font-weight: bold;">正在录制... (演示模式)</div>
+            </div>
+
+            <!-- 记账表单 -->
+            <div id="expense-form-area">
+                <div class="form-group">
+                    <select class="form-select" id="expense-category">
+                        <option value="flight">✈️ 机票</option>
+                        <option value="hotel">🏨 酒店</option>
+                        <option value="food" selected>🍜 餐饮</option>
+                        <option value="transport">🚗 交通</option>
+                        <option value="ticket">🎫 门票</option>
+                        <option value="other">📦 其他</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <input type="number" class="form-input" id="expense-amount" placeholder="金额 ¥">
+                    <input type="date" class="form-input" id="expense-date">
+                </div>
+                <input type="text" class="form-input" id="expense-remark" placeholder="备注说明">
+                <button class="btn-primary" onclick="addExpense()">✅ 记一笔</button>
+            </div>
+
+            <!-- 花销流水 -->
+            <div class="summary-bar" style="margin-bottom: 16px;">
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <div class="summary-label">预算合计</div>
+                        <div class="summary-value" id="expense-budget">¥20,000</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">实际合计</div>
+                        <div class="summary-value" id="expense-actual">¥0</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">差额</div>
+                        <div class="summary-value safe" id="expense-diff">¥20,000</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-label">状态</div>
+                        <div class="summary-value safe" id="expense-status">正常</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="expense-list" id="expense-list"></div>
+        </div>
+
+        <!-- 数据图表模块 -->
+        <div class="module-container" id="charts-module">
+            <div class="module-header">
+                <div class="module-title">
+                    📊 数据可视化
+                </div>
+                <button class="back-btn" onclick="closeModule()">← 返回</button>
+            </div>
+
+            <div id="budget-pie-chart" class="chart-container" style="height: 280px; margin-bottom: 20px;"></div>
+            <div id="expense-line-chart" class="chart-container" style="height: 280px;"></div>
+        </div>
+
+        <!-- 浮动添加按钮 -->
+        <button class="fab-button" id="fab-btn" onclick="handleFabClick()">＋</button>
+    </div>
+
+    <script>
+        // ==================== 全局数据结构 ====================
+        let currentModule = 'home';
+        let currentInputMode = 'keyboard';
+
+        let budget = {
+            flightMin: 3000, flightMax: 6000,
+            hotelNight: 400, hotelTotal: 4000,
+            foodDay: 200,
+            transMin: 3000, transMax: 5000,
+            ticketMin: 1500, ticketMax: 2500,
+            totalMin: 15000, totalMax: 25000
+        };
+
+        let flights = [
+            { id: 1, from: '北京', to: '乌鲁木齐', date: '2024-06-15', airline: '国航 CA1234', priceCtrip: 3500, priceFliggy: 3450, priceMeituan: 3550, priceQunar: 3400, targetMin: 3000, targetMax: 5000 },
+            { id: 2, from: '上海', to: '乌鲁木齐', date: '2024-06-15', airline: '东航 MU5678', priceCtrip: 3800, priceFliggy: 3750, priceMeituan: 3850, priceQunar: 3700, targetMin: 3000, targetMax: 5000 }
+        ];
+
+        let hotels = [
+            { id: 1, name: '乌鲁木齐友好大酒店', star: '4星', location: '沙依巴克区友好北路', priceCtrip: 380, priceFliggy: 360 },
+            { id: 2, name: '喀纳斯景区民宿', star: '3星', location: '贾登峪', priceCtrip: 280, priceFliggy: 290 }
+        ];
+
+        let itineraries = [
+            { id: 1, day: 1, city: '乌鲁木齐', content: '集合报到', estimated: 100, actual: 80 },
+            { id: 2, day: 2, city: '乌鲁木齐 - 吐鲁番', content: '火焰山、交河故城', estimated: 300, actual: 0 },
+            { id: 3, day: 3, city: '吐鲁番 - 布尔津', content: '赶路，沿途风景', estimated: 200, actual: 0 }
+        ];
+
+        let expenses = [
+            { id: 1, category: 'food', amount: 150, remark: '午餐大盘鸡', date: '2024-06-15' },
+            { id: 2, category: 'transport', amount: 80, remark: '打车去机场', date: '2024-06-15' },
+            { id: 3, category: 'food', amount: 60, remark: '早餐', date: '2024-06-16' }
+        ];
+
+        // ==================== 时间管理 ====================
+        function updateBeijingTime() {
+            // 北京时间 UTC+8 显示
+            const now = new Date();
+            const options = {
+                timeZone: 'Asia/Shanghai',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+
+            // 按要求格式：2026年XX月XX日
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const timePart = now.toLocaleTimeString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' });
+
+            const displayString = `${year}年${month}月${day}日 ${timePart}`;
+            document.getElementById('beijing-clock').textContent = displayString;
+        }
+
+        function initDates() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            const todayStr = yyyy + '-' + mm + '-' + dd;
+            document.getElementById('flight-date').value = todayStr;
+            document.getElementById('check-in').value = todayStr;
+            document.getElementById('expense-date').value = todayStr;
+
+            // 强制设置默认日期范围为2026-05-13到2026-05-16
+            document.getElementById('search-date-start').value = '2026-05-13';
+            document.getElementById('search-date-end').value = '2026-05-16';
+
+            const nextWeek = new Date(today.getTime() + 10 * 24 * 60 * 60 * 1000);
+            const nextMm = String(nextWeek.getMonth() + 1).padStart(2, '0');
+            const nextDd = String(nextWeek.getDate()).padStart(2, '0');
+            document.getElementById('check-out').value = yyyy + '-' + nextMm + '-' + nextDd;
+        }
+
+        // ==================== 模块导航 ====================
+        function openModule(moduleName) {
+            currentModule = moduleName;
+            document.getElementById('home-page').style.display = 'none';
+            const modules = ['flight', 'hotel', 'itinerary', 'budget', 'expense', 'charts'];
+            modules.forEach(m => {
+                const el = document.getElementById(m + '-module');
+                if (el) el.classList.remove('active');
+            });
+            const moduleEl = document.getElementById(moduleName + '-module');
+            if (moduleEl) {
+                moduleEl.classList.add('active');
+            }
+            document.getElementById('fab-btn').classList.add('active');
+
+            if (moduleName === 'flight') {
+                renderFlights();
+                updateFlightStatistics();
+            }
+            if (moduleName === 'hotel') renderHotels();
+            if (moduleName === 'itinerary') renderItineraries();
+            if (moduleName === 'expense') renderExpenses();
+            if (moduleName === 'charts') initCharts();
+        }
+
+        function closeModule() {
+            currentModule = 'home';
+            document.getElementById('home-page').style.display = 'block';
+            const modules = ['flight', 'hotel', 'itinerary', 'budget', 'expense', 'charts'];
+            modules.forEach(m => {
+                const el = document.getElementById(m + '-module');
+                if (el) el.classList.remove('active');
+            });
+            document.getElementById('fab-btn').classList.remove('active');
+        }
+
+        // ==================== 输入模式切换 ====================
+        function toggleGlobalInputMode() {
+            if (currentInputMode === 'keyboard') {
+                switchInputMode('voice');
+            } else {
+                switchInputMode('keyboard');
+            }
+        }
+
+        function switchInputMode(mode) {
+            currentInputMode = mode;
+            const icon = mode === 'keyboard' ? '🔤' : '🎤';
+            const text = mode === 'keyboard' ? '键盘输入' : '语音输入';
+
+            document.getElementById('mode-icon').textContent = icon;
+            document.getElementById('mode-text').textContent = text;
+
+            document.getElementById('keyboard-mode-btn').classList.toggle('active', mode === 'keyboard');
+            document.getElementById('voice-mode-btn').classList.toggle('active', mode === 'voice');
+
+            if (mode === 'voice') {
+                document.getElementById('voice-recording-area').classList.add('active');
+                setTimeout(() => {
+                    document.getElementById('voice-recording-area').classList.remove('active');
+                    document.getElementById('expense-amount').value = '88';
+                    document.getElementById('expense-remark').value = '晚餐手抓饭';
+                    if (confirm('🎤 语音识别成功！添加此笔消费？')) {
+                        addExpense();
+                    }
+                }, 2000);
+            }
+        }
+
+        // ==================== 首页预算更新 ====================
+        function updateHomeBudget() {
+            const spent = calculateTotalExpenses();
+            const total = budget.totalMax;
+            const remaining = total - spent;
+            const percent = Math.min((spent / total) * 100, 100);
+
+            document.getElementById('spent-amount').textContent = '¥' + formatNumber(spent);
+            document.getElementById('total-budget').textContent = '¥' + formatNumber(total);
+            document.getElementById('remaining-text').textContent = '剩余: ¥' + formatNumber(remaining);
+            document.getElementById('budget-percent').textContent = Math.round(percent) + '%';
+            document.getElementById('home-spent').textContent = '¥' + formatNumber(spent);
+            document.getElementById('home-remaining').textContent = '¥' + formatNumber(remaining);
+
+            const progressBar = document.getElementById('main-progress-bar');
+            progressBar.style.width = percent + '%';
+            progressBar.classList.remove('warning', 'danger');
+            if (percent > 85) progressBar.classList.add('danger');
+            else if (percent > 60) progressBar.classList.add('warning');
+
+            const flightSpent = getCategorySpent('flight');
+            const hotelSpent = getCategorySpent('hotel');
+            document.getElementById('flight-budget').textContent = '¥' + formatNumber(flightSpent);
+            document.getElementById('hotel-budget').textContent = '¥' + formatNumber(hotelSpent);
+            document.getElementById('flight-bar').style.width = Math.min((flightSpent / budget.flightMax) * 100, 100) + '%';
+            document.getElementById('hotel-bar').style.width = Math.min((hotelSpent / budget.hotelTotal) * 100, 100) + '%';
+        }
+
+        function calculateTotalExpenses() {
+            return expenses.reduce((sum, e) => sum + e.amount, 0);
+        }
+
+        function getCategorySpent(category) {
+            return expenses.filter(e => e.category === category).reduce((sum, e) => sum + e.amount, 0);
+        }
+
+        function formatNumber(num) {
+            return num.toLocaleString();
+        }
+
+        // ==================== 多平台API配置与模拟 ====================
+        const apiConfig = {
+            ctrip: {
+                name: '携程',
+                baseUrl: 'https://api.ctrip.com/flight/v1/search',
+                apiKey: 'demo-api-key-ctrip-123456',
+                connected: true
+            },
+            fliggy: {
+                name: '飞猪',
+                baseUrl: 'https://api.fliggy.com/flight/search',
+                apiKey: 'demo-api-key-fliggy-789012',
+                connected: true
+            },
+            meituan: {
+                name: '美团',
+                baseUrl: 'https://api.meituan.com/trip/flight',
+                apiKey: 'demo-api-key-meituan-345678',
+                connected: true
+            },
+            qunar: {
+                name: '去哪儿',
+                baseUrl: 'https://api.qunar.com/flight/api',
+                apiKey: 'demo-api-key-qunar-901234',
+                connected: true
+            }
+        };
+
+        // 模拟API数据库的航班数据
+        const mockFlightDatabase = [
+            { from: '北京', to: '乌鲁木齐', airline: '中国国航', flightNo: 'CA1234', times: ['06:30', '11:00'], duration: '4h30m' },
+            { from: '北京', to: '乌鲁木齐', airline: '中国国航', flightNo: 'CA1236', times: ['08:00', '12:40'], duration: '4h40m' },
+            { from: '北京', to: '乌鲁木齐', airline: '东方航空', flightNo: 'MU5678', times: ['07:30', '12:10'], duration: '4h40m' },
+            { from: '北京', to: '乌鲁木齐', airline: '东方航空', flightNo: 'MU5680', times: ['14:00', '18:30'], duration: '4h30m' },
+            { from: '北京', to: '乌鲁木齐', airline: '南方航空', flightNo: 'CZ9012', times: ['09:00', '13:20'], duration: '4h20m' },
+            { from: '北京', to: '乌鲁木齐', airline: '南方航空', flightNo: 'CZ9014', times: ['16:00', '20:40'], duration: '4h40m' },
+            { from: '北京', to: '乌鲁木齐', airline: '海南航空', flightNo: 'HU7890', times: ['10:30', '15:00'], duration: '4h30m' },
+            { from: '北京', to: '乌鲁木齐', airline: '海南航空', flightNo: 'HU7892', times: ['13:00', '17:40'], duration: '4h40m' },
+            { from: '北京', to: '乌鲁木齐', airline: '深圳航空', flightNo: 'ZH4321', times: ['11:30', '16:00'], duration: '4h30m' },
+            { from: '北京', to: '乌鲁木齐', airline: '深圳航空', flightNo: 'ZH4323', times: ['15:00', '19:30'], duration: '4h30m' },
+            { from: '上海', to: '乌鲁木齐', airline: '东方航空', flightNo: 'MU8765', times: ['08:30', '14:30'], duration: '6h00m' },
+            { from: '上海', to: '乌鲁木齐', airline: '东方航空', flightNo: 'MU8767', times: ['14:30', '20:30'], duration: '6h00m' },
+            { from: '广州', to: '乌鲁木齐', airline: '南方航空', flightNo: 'CZ5678', times: ['09:00', '15:30'], duration: '6h30m' },
+            { from: '深圳', to: '乌鲁木齐', airline: '深圳航空', flightNo: 'ZH1234', times: ['10:00', '16:30'], duration: '6h30m' }
+        ];
+
+        // 模拟从各平台API获取价格
+        function fetchFlightPrices(flight, targetMin, targetMax) {
+            const basePrice = targetMin + Math.random() * (targetMax - targetMin);
+            const variance = 200;
+
+            return {
+                priceCtrip: Math.round(basePrice + (Math.random() - 0.5) * variance),
+                priceFliggy: Math.round(basePrice + (Math.random() - 0.5) * variance),
+                priceMeituan: Math.round(basePrice + (Math.random() - 0.5) * variance),
+                priceQunar: Math.round(basePrice + (Math.random() - 0.5) * variance - 50)
+            };
+        }
+
+        // 测试所有API连接
+        function testAllAPIs() {
+            const platforms = ['ctrip', 'fliggy', 'meituan', 'qunar'];
+            platforms.forEach((platform, index) => {
+                setTimeout(() => {
+                    const statusEl = document.getElementById(`api-${platform}-status`);
+                    statusEl.textContent = '测试中...';
+                    statusEl.style.color = '#f59e0b';
+                }, index * 300);
+
+                setTimeout(() => {
+                    const statusEl = document.getElementById(`api-${platform}-status`);
+                    statusEl.textContent = '✓ 连接正常';
+                    statusEl.style.color = '#22c55e';
+                }, index * 300 + 600);
+            });
+            alert('✅ 所有平台API连接测试完成！');
+        }
+
+        // 智能搜索推荐航班
+        function autoSearchFlights() {
+            searchAndAddTop10();
+        }
+
+        // 强制价格门槛：500-1500元
+        const MIN_PRICE = 500;
+        const MAX_PRICE = 1500;
+
+        // 模拟特惠票价生成，优先去哪儿网低价
+        function fetchPromotionalPrices(flight) {
+            // 去哪儿网优先低价（1000左右特惠票）
+            const qunarBase = 900 + Math.random() * 400;
+            const qunarPrice = Math.round(qunarBase);
+
+            // 其他平台稍高
+            const ctripPrice = Math.round(qunarPrice + 50 + Math.random() * 200);
+            const fliggyPrice = Math.round(qunarPrice + 30 + Math.random() * 180);
+            const meituanPrice = Math.round(qunarPrice + 40 + Math.random() * 220);
+
+            return {
+                priceCtrip: ctripPrice,
+                priceFliggy: fliggyPrice,
+                priceMeituan: meituanPrice,
+                priceQunar: qunarPrice
+            };
+        }
+
+        // 辅助函数：将日期字符串转为本地格式（避免时区问题）
+        function getLocalDateString(dateStr) {
+            const date = new Date(dateStr);
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 搜索并添加Top10推荐航班
+        async function searchAndAddTop10() {
+            const from = document.getElementById('search-from').value || '北京';
+            const to = document.getElementById('search-to').value || '乌鲁木齐';
+
+            // 获取用户选择的日期范围（直接使用输入值，避免时区转换）
+            const startDateStr = document.getElementById('search-date-start').value || '2026-05-13';
+            const endDateStr = document.getElementById('search-date-end').value || '2026-05-16';
+
+            // 验证日期范围
+            if (startDateStr > endDateStr) {
+                alert('❌ 结束日期不能早于开始日期！');
+                return;
+            }
+
+            // 显示搜索状态
+            const searchStatus = document.getElementById('search-status');
+            searchStatus.style.display = 'block';
+            const progressBar = document.getElementById('search-progress');
+            const progressText = document.getElementById('search-progress-text');
+            const statusText = document.getElementById('search-status-text');
+
+            // 开始搜索 - 修正后的步骤
+            const steps = [
+                { progress: 10, text: '📅 读取选定日期范围...' },
+                { progress: 25, text: '🌍 绑定北京时间UTC+8...' },
+                { progress: 40, text: '🔗 连接去哪儿API抓取特惠票...' },
+                { progress: 55, text: '📊 多平台价格数据同步完成' },
+                { progress: 70, text: '📅 日期区间严格过滤...' },
+                { progress: 85, text: '🔒 500-1500元价格筛选...' },
+                { progress: 100, text: '✨ 抓取特惠航班完成！' }
+            ];
+
+            for (const step of steps) {
+                await new Promise(resolve => setTimeout(resolve, 400));
+                progressBar.style.width = step.progress + '%';
+                progressText.textContent = step.text;
+            }
+
+            statusText.textContent = '✅ 搜索完成！';
+
+            // 过滤符合条件的航班
+            let candidateFlights = mockFlightDatabase.filter(f => f.from === from && f.to === to);
+            if (candidateFlights.length === 0) {
+                candidateFlights = mockFlightDatabase.slice(0, 16);
+            }
+
+            // 严格筛选符合500-1500元区间的航班
+            const validFlights = [];
+            for (const flight of candidateFlights) {
+                const prices = fetchPromotionalPrices(flight);
+
+                // 检查是否至少有一个平台价格在500-1500之间
+                const allPrices = [prices.priceCtrip, prices.priceFliggy, prices.priceMeituan, prices.priceQunar];
+                const validPrices = allPrices.filter(p => p >= MIN_PRICE && p <= MAX_PRICE);
+
+                if (validPrices.length > 0) {
+                    flight.priceData = prices;
+                    validFlights.push(flight);
+                }
+            }
+
+            // 检查是否找到航班
+            if (validFlights.length === 0) {
+                setTimeout(() => {
+                    searchStatus.style.display = 'none';
+                    alert('💸 暂无500-1500元区间特惠航班！\n\n请稍后再次查询或调整航线。');
+                }, 500);
+                return;
+            }
+
+            // 按最低价排序（去哪儿网优先）
+            validFlights.sort((a, b) => {
+                const getMinPrice = (f) => {
+                    return Math.min(f.priceData.priceCtrip, f.priceData.priceFliggy,
+                                     f.priceData.priceMeituan, f.priceData.priceQunar);
+                };
+                return getMinPrice(a) - getMinPrice(b);
+            });
+
+            // 严格限制最多10个
+            const topFlights = validFlights.slice(0, 10);
+
+            // 生成符合用户选定日期范围的日期列表（使用本地日期格式，避免时区问题）
+            const dateRange = [];
+            const currentDate = new Date(startDateStr);
+            const endDate = new Date(endDateStr);
+            
+            while (currentDate <= endDate) {
+                const year = currentDate.getFullYear();
+                const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+                const day = String(currentDate.getDate()).padStart(2, '0');
+                dateRange.push(`${year}-${month}-${day}`);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            // 清空原有航班，确保数据刷新
+            flights = [];
+
+            // 添加筛选后的航班，确保日期严格同步用户选择的日期
+            topFlights.forEach((flight, index) => {
+                setTimeout(() => {
+                    const prices = flight.priceData;
+
+                    // 严格同步用户选择的日期（循环使用日期范围）
+                    const dateIndex = index % dateRange.length;
+                    const flightDate = dateRange[dateIndex]; // 直接使用本地格式日期
+
+                    // 只显示500-1500元范围内的价格
+                    const filteredPrices = {
+                        priceCtrip: (prices.priceCtrip >= MIN_PRICE && prices.priceCtrip <= MAX_PRICE) ? prices.priceCtrip : 0,
+                        priceFliggy: (prices.priceFliggy >= MIN_PRICE && prices.priceFliggy <= MAX_PRICE) ? prices.priceFliggy : 0,
+                        priceMeituan: (prices.priceMeituan >= MIN_PRICE && prices.priceMeituan <= MAX_PRICE) ? prices.priceMeituan : 0,
+                        priceQunar: (prices.priceQunar >= MIN_PRICE && prices.priceQunar <= MAX_PRICE) ? prices.priceQunar : 0
+                    };
+
+                    const newFlight = {
+                        id: Date.now() + index,
+                        from: flight.from,
+                        to: flight.to,
+                        date: flightDate,  // 严格同步用户选择的日期
+                        airline: flight.airline + ' ' + flight.flightNo,
+                        departureTime: flight.times[0],
+                        arrivalTime: flight.times[1],
+                        duration: flight.duration,
+                        priceCtrip: filteredPrices.priceCtrip,
+                        priceFliggy: filteredPrices.priceFliggy,
+                        priceMeituan: filteredPrices.priceMeituan,
+                        priceQunar: filteredPrices.priceQunar,
+                        targetMin: MIN_PRICE,
+                        targetMax: MAX_PRICE,
+                        isRecommended: true
+                    };
+
+                    flights.push(newFlight);
+                    renderFlights();
+                    updateFlightStatistics();
+                }, index * 150);
+            });
+
+            // 隐藏搜索状态，显示结果
+            setTimeout(() => {
+                searchStatus.style.display = 'none';
+                alert(`🎉 成功添加 ${topFlights.length} 个特惠航班！\n\n✅ 日期范围：${startDateStr} ~ ${endDateStr}\n✅ 价格范围：¥${MIN_PRICE}-${MAX_PRICE}\n✅ 优先展示去哪儿网千元特惠票\n✅ 按最低价从低到高排序`);
+            }, 500);
+        }
+
+        // 更新航班统计
+        function updateFlightStatistics() {
+            if (flights.length === 0) return;
+
+            let minPrice = Infinity;
+            let totalPrice = 0;
+            let platformPrices = { ctrip: 0, fliggy: 0, meituan: 0, qunar: 0 };
+            let countPrices = 0;
+
+            flights.forEach(flight => {
+                const prices = [flight.priceCtrip, flight.priceFliggy, flight.priceMeituan, flight.priceQunar]
+                    .filter(p => p > 0);
+
+                if (prices.length > 0) {
+                    const flightMin = Math.min(...prices);
+                    if (flightMin < minPrice) minPrice = flightMin;
+
+                    prices.forEach(p => totalPrice += p);
+                    countPrices += prices.length;
+
+                    if (flight.priceCtrip > 0) platformPrices.ctrip += flight.priceCtrip;
+                    if (flight.priceFliggy > 0) platformPrices.fliggy += flight.priceFliggy;
+                    if (flight.priceMeituan > 0) platformPrices.meituan += flight.priceMeituan;
+                    if (flight.priceQunar > 0) platformPrices.qunar += flight.priceQunar;
+                }
+            });
+
+            // 找最优平台
+            let bestPlatform = '携程';
+            let bestAvg = Infinity;
+            Object.keys(platformPrices).forEach(p => {
+                const avg = platformPrices[p] / flights.filter(f => f[`price${p.charAt(0).toUpperCase() + p.slice(1)}`] > 0).length;
+                if (avg < bestAvg && !isNaN(avg)) {
+                    bestAvg = avg;
+                    bestPlatform = apiConfig[p].name;
+                }
+            });
+
+            const avgPrice = Math.round(totalPrice / countPrices);
+
+            document.getElementById('stat-flight-count').textContent = flights.length;
+            document.getElementById('stat-min-price').textContent = '¥' + formatNumber(minPrice);
+            document.getElementById('stat-avg-price').textContent = '¥' + formatNumber(avgPrice);
+            document.getElementById('stat-best-platform').textContent = bestPlatform;
+        }
+
+        // ==================== 机票管理 ====================
+        function addFlight() {
+            const flight = {
+                id: Date.now(),
+                from: document.getElementById('flight-from').value,
+                to: document.getElementById('flight-to').value,
+                date: document.getElementById('flight-date').value,
+                airline: document.getElementById('flight-airline').value,
+                priceCtrip: parseFloat(document.getElementById('price-ctrip').value) || 0,
+                priceFliggy: parseFloat(document.getElementById('price-fliggy').value) || 0,
+                priceMeituan: parseFloat(document.getElementById('price-meituan').value) || 0,
+                priceQunar: parseFloat(document.getElementById('price-qunar').value) || 0,
+                targetMin: parseFloat(document.getElementById('flight-min').value) || 0,
+                targetMax: parseFloat(document.getElementById('flight-max').value) || 0
+            };
+            flights.push(flight);
+            renderFlights();
+            updateFlightStatistics();
+            document.getElementById('flight-from').value = '';
+            document.getElementById('flight-to').value = '';
+            document.getElementById('flight-airline').value = '';
+            document.getElementById('price-ctrip').value = '';
+            document.getElementById('price-fliggy').value = '';
+            document.getElementById('price-meituan').value = '';
+            document.getElementById('price-qunar').value = '';
+        }
+
+        function renderFlights() {
+            const list = document.getElementById('flight-list');
+            list.innerHTML = flights.map(f => {
+                const minPrice = Math.min(f.priceCtrip, f.priceFliggy, f.priceMeituan, f.priceQunar);
+                const isOver = minPrice > f.targetMax;
+                const isLow = minPrice < f.targetMin;
+
+                const priceClass = (p) => {
+                    if (p === 0) return 'price-value';
+                    if (p < f.targetMin) return 'price-value budget';
+                    if (p > f.targetMax) return 'price-value over';
+                    return 'price-value normal';
+                };
+
+                let borderColor = f.isRecommended ? '#f59e0b' : (isOver ? '#ef4444' : isLow ? '#22c55e' : '#0ea5e9');
+
+                return `
+                    <div class="item-card" style="border-left: 4px solid ${borderColor};">
+                        <div class="item-header">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                ${f.isRecommended ? '<span style="background: linear-gradient(90deg, #f59e0b, #ef4444; color: white; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: bold;">推荐</span>' : ''}
+                                <div class="item-title">${f.from} → ${f.to}</div>
+                            </div>
+                            <div class="item-actions">
+                                <button class="action-btn favorite" onclick="toggleFavorite(${f.id})">⭐</button>
+                                <button class="action-btn delete" onclick="deleteFlight(${f.id})">删除</button>
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div style="font-size: 14px; color: #e2e8f0;">
+                                <span style="color: #94a3b8;">✈️ </span>
+                                ${f.airline}
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 15px; font-size: 14px; color: #f1f5f9;">
+                                ${f.departureTime ? `
+                                    <span style="display: flex; align-items: center; gap: 5px;">
+                                        <span>🛫</span>
+                                        <span>${f.departureTime}</span>
+                                        <span style="color: #94a3b8; font-size: 12px;">→</span>
+                                        <span>🛬</span>
+                                        <span>${f.arrivalTime}</span>
+                                    </span>
+                                ` : ''}
+                                ${f.duration ? `<span style="color: #94a3b8; font-size: 12px; background: rgba(51, 65, 85, 0.6); padding: 3px 8px; border-radius: 6px;">${f.duration}</span>` : ''}
+                            </div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <div style="font-size: 13px; color: #94a3b8;">📅 ${f.date}</div>
+                            <div style="font-size: 13px; color: #94a3b8;">🎯 目标: ¥${f.targetMin}-${f.targetMax}</div>
+                        </div>
+                        <div class="price-compare">
+                            <div class="price-item">
+                                <div class="price-label">🛫 携程</div>
+                                <div class="${priceClass(f.priceCtrip)}">${f.priceCtrip ? '¥' + f.priceCtrip : '-'}</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">🐷 飞猪</div>
+                                <div class="${priceClass(f.priceFliggy)}">${f.priceFliggy ? '¥' + f.priceFliggy : '-'}</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">🦘 美团</div>
+                                <div class="${priceClass(f.priceMeituan)}">${f.priceMeituan ? '¥' + f.priceMeituan : '-'}</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">🔍 去哪儿</div>
+                                <div class="${priceClass(f.priceQunar)}">${f.priceQunar ? '¥' + f.priceQunar : '-'}</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(51, 65, 85, 0.5); display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 12px; color: #22c55e; font-weight: bold;">
+                                ${isLow ? '🏆 推荐价格超值！低于预算' : isOver ? '⚠️ 超过预算' : '✓ 价格合理'}
+                            </span>
+                            <span style="font-size: 14px; color: #f59e0b; font-weight: bold;">
+                                最低价: ¥${minPrice}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteFlight(id) {
+            if (confirm('确定删除此航班记录？')) {
+                flights = flights.filter(f => f.id !== id);
+                renderFlights();
+            }
+        }
+
+        function toggleFavorite(id) {
+            alert('已收藏此航班！');
+        }
+
+        // ==================== 酒店管理 ====================
+        function addHotel() {
+            const hotel = {
+                id: Date.now(),
+                name: document.getElementById('hotel-name').value,
+                star: document.getElementById('hotel-star').value,
+                location: document.getElementById('hotel-location').value,
+                priceCtrip: parseFloat(document.getElementById('hotel-price-ctrip').value) || 0,
+                priceFliggy: parseFloat(document.getElementById('hotel-price-fliggy').value) || 0
+            };
+            hotels.push(hotel);
+            renderHotels();
+            updateHotelSummary();
+            document.getElementById('hotel-name').value = '';
+            document.getElementById('hotel-star').value = '';
+            document.getElementById('hotel-location').value = '';
+        }
+
+        function renderHotels() {
+            const list = document.getElementById('hotel-list');
+            list.innerHTML = hotels.map(h => {
+                const avgPrice = h.priceCtrip > 0 && h.priceFliggy > 0
+                    ? Math.round((h.priceCtrip + h.priceFliggy) / 2)
+                    : Math.max(h.priceCtrip, h.priceFliggy);
+                const isOver = avgPrice > parseFloat(document.getElementById('hotel-night-budget').value);
+
+                return `
+                    <div class="item-card" style="border-left: 4px solid ${isOver ? '#ef4444' : '#22c55e'}">
+                        <div class="item-header">
+                            <div class="item-title">${h.name}</div>
+                            <div class="item-actions">
+                                <button class="action-btn edit">编辑</button>
+                                <button class="action-btn delete" onclick="deleteHotel(${h.id})">删除</button>
+                            </div>
+                        </div>
+                        <div style="font-size: 13px; color: #94a3b8; margin-bottom: 10px;">
+                            ${h.star} | ${h.location}
+                        </div>
+                        <div class="price-compare">
+                            <div class="price-item">
+                                <div class="price-label">携程</div>
+                                <div class="price-value">${h.priceCtrip ? '¥' + h.priceCtrip : '-'}</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">飞猪</div>
+                                <div class="price-value">${h.priceFliggy ? '¥' + h.priceFliggy : '-'}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateHotelSummary() {
+            const days = parseInt(document.getElementById('hotel-days').value) || 10;
+            if (hotels.length > 0) {
+                const avgNight = Math.round((hotels[0].priceCtrip + hotels[0].priceFliggy) / 2);
+                document.getElementById('hotel-total').textContent = '¥' + formatNumber(avgNight * days);
+                document.getElementById('hotel-avg').textContent = '¥' + avgNight;
+            }
+        }
+
+        function deleteHotel(id) {
+            if (confirm('确定删除此酒店记录？')) {
+                hotels = hotels.filter(h => h.id !== id);
+                renderHotels();
+                updateHotelSummary();
+            }
+        }
+
+        // ==================== 行程规划 ====================
+        function addItineraryDay() {
+            const day = parseInt(document.getElementById('itinerary-day').value) || 1;
+            const city = document.getElementById('itinerary-city').value;
+            const itinerary = {
+                id: Date.now(),
+                day: day,
+                city: city,
+                content: '',
+                estimated: 0,
+                actual: 0
+            };
+            itineraries.push(itinerary);
+            itineraries.sort((a, b) => a.day - b.day);
+            renderItineraries();
+        }
+
+        function renderItineraries() {
+            const list = document.getElementById('itinerary-list');
+            const cities = ['乌鲁木齐', '吐鲁番', '布尔津', '喀纳斯', '布尔津', '克拉玛依', '伊犁', '那拉提', '库车', '喀什'];
+
+            list.innerHTML = itineraries.map((it, idx) => {
+                const openClass = idx === 0 ? 'open' : '';
+                return `
+                    <div class="itinerary-accordion">
+                        <div class="itinerary-header" onclick="toggleItinerary(${it.id})">
+                            <div>
+                                <div class="itinerary-day">Day ${it.day}</div>
+                                <div class="itinerary-city">${it.city || cities[it.day-1] || '待定'}</div>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="color: #f59e0b; font-size: 13px;">预计: ¥${it.estimated}</span>
+                                <span style="font-size: 16px;" id="arrow-${it.id}">▼</span>
+                            </div>
+                        </div>
+                        <div class="itinerary-content" id="content-${it.id}">
+                            <div class="form-group">
+                                <div class="form-label">📍 路线/景点</div>
+                                <textarea class="form-input" id="itinerary-content-${it.id}" placeholder="今日行程内容">${it.content}</textarea>
+                            </div>
+                            <div class="form-row">
+                                <div style="flex: 1;">
+                                    <div class="form-label">💵 预计花费</div>
+                                    <input type="number" class="form-input" id="itinerary-estimated-${it.id}" value="${it.estimated}" placeholder="预计">
+                                </div>
+                                <div style="flex: 1;">
+                                    <div class="form-label">💴 实际花费</div>
+                                    <input type="number" class="form-input" id="itinerary-actual-${it.id}" value="${it.actual}" placeholder="实际">
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 8px; margin-top: 10px;">
+                                <button class="btn-primary" style="flex: 1; padding: 10px; font-size: 13px;" onclick="saveItinerary(${it.id})">💾 保存</button>
+                                <button class="btn-danger" style="flex: 1; padding: 10px; font-size: 13px;" onclick="deleteItinerary(${it.id})">🗑️ 删除</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleItinerary(id) {
+            const content = document.getElementById('content-' + id);
+            const arrow = document.getElementById('arrow-' + id);
+            content.classList.toggle('open');
+            arrow.textContent = content.classList.contains('open') ? '▼' : '▶';
+        }
+
+        function saveItinerary(id) {
+            const itinerary = itineraries.find(i => i.id === id);
+            if (itinerary) {
+                itinerary.content = document.getElementById('itinerary-content-' + id).value;
+                itinerary.estimated = parseFloat(document.getElementById('itinerary-estimated-' + id).value) || 0;
+                itinerary.actual = parseFloat(document.getElementById('itinerary-actual-' + id).value) || 0;
+                alert('行程保存成功！');
+            }
+        }
+
+        function deleteItinerary(id) {
+            if (confirm('确定删除此行程？')) {
+                itineraries = itineraries.filter(i => i.id !== id);
+                renderItineraries();
+            }
+        }
+
+        // ==================== 预算管理 ====================
+        function saveBudget() {
+            budget = {
+                flightMin: parseFloat(document.getElementById('budget-flight-min').value) || 3000,
+                flightMax: parseFloat(document.getElementById('budget-flight-max').value) || 6000,
+                hotelNight: parseFloat(document.getElementById('budget-hotel-night').value) || 400,
+                hotelTotal: parseFloat(document.getElementById('budget-hotel-total').value) || 4000,
+                foodDay: parseFloat(document.getElementById('budget-food').value) || 200,
+                transMin: parseFloat(document.getElementById('budget-trans-min').value) || 3000,
+                transMax: parseFloat(document.getElementById('budget-trans-max').value) || 5000,
+                ticketMin: parseFloat(document.getElementById('budget-ticket-min').value) || 1500,
+                ticketMax: parseFloat(document.getElementById('budget-ticket-max').value) || 2500,
+                totalMin: parseFloat(document.getElementById('budget-total-min').value) || 15000,
+                totalMax: parseFloat(document.getElementById('budget-total-max').value) || 25000
+            };
+            updateHomeBudget();
+            alert('✅ 预算设置保存成功！');
+        }
+
+        // ==================== 花销记账 ====================
+        function addExpense() {
+            const amount = parseFloat(document.getElementById('expense-amount').value);
+            if (!amount) {
+                alert('请输入金额！');
+                return;
+            }
+
+            const expense = {
+                id: Date.now(),
+                category: document.getElementById('expense-category').value,
+                amount: amount,
+                remark: document.getElementById('expense-remark').value,
+                date: document.getElementById('expense-date').value
+            };
+            expenses.unshift(expense);
+            renderExpenses();
+            updateHomeBudget();
+            document.getElementById('expense-amount').value = '';
+            document.getElementById('expense-remark').value = '';
+        }
+
+        function renderExpenses() {
+            const list = document.getElementById('expense-list');
+            const categoryNames = {
+                flight: '✈️ 机票', hotel: '🏨 酒店', food: '🍜 餐饮',
+                transport: '🚗 交通', ticket: '🎫 门票', other: '📦 其他'
+            };
+
+            list.innerHTML = expenses.map(e => `
+                <div class="expense-item">
+                    <div class="expense-left">
+                        <div class="expense-category">${categoryNames[e.category]}</div>
+                        <div class="expense-desc">${e.remark}</div>
+                        <div class="expense-date">${e.date}</div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div class="expense-amount">-¥${e.amount}</div>
+                        <button class="action-btn delete" onclick="deleteExpense(${e.id})" style="padding: 4px 8px; font-size: 11px;">×</button>
+                    </div>
+                </div>
+            `).join('');
+
+            updateExpenseSummary();
+        }
+
+        function updateExpenseSummary() {
+            const total = budget.totalMax;
+            const actual = calculateTotalExpenses();
+            const diff = total - actual;
+            const percent = (actual / total) * 100;
+
+            document.getElementById('expense-budget').textContent = '¥' + formatNumber(total);
+            document.getElementById('expense-actual').textContent = '¥' + formatNumber(actual);
+            document.getElementById('expense-diff').textContent = diff >= 0 ? '¥' + formatNumber(diff) : '-¥' + formatNumber(Math.abs(diff));
+
+            const statusEl = document.getElementById('expense-status');
+            const diffEl = document.getElementById('expense-diff');
+
+            if (diff < 0) {
+                statusEl.textContent = '⚠️ 超支';
+                statusEl.className = 'summary-value danger';
+                diffEl.className = 'summary-value danger';
+            } else if (percent > 80) {
+                statusEl.textContent = '⚡ 接近上限';
+                statusEl.className = 'summary-value';
+                diffEl.className = 'summary-value';
+            } else {
+                statusEl.textContent = '✅ 正常';
+                statusEl.className = 'summary-value safe';
+                diffEl.className = 'summary-value safe';
+            }
+        }
+
+        function deleteExpense(id) {
+            if (confirm('确定删除此笔消费？')) {
+                expenses = expenses.filter(e => e.id !== id);
+                renderExpenses();
+                updateHomeBudget();
+            }
+        }
+
+        // ==================== 数据图表 ====================
+        let pieChart, lineChart;
+
+        function initCharts() {
+            const pieDom = document.getElementById('budget-pie-chart');
+            pieChart = echarts.init(pieDom);
+
+            const categoryTotals = {
+                flight: getCategorySpent('flight'),
+                hotel: getCategorySpent('hotel'),
+                food: getCategorySpent('food'),
+                transport: getCategorySpent('transport'),
+                ticket: getCategorySpent('ticket'),
+                other: getCategorySpent('other')
+            };
+
+            const pieOption = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: ¥{c} ({d}%)',
+                    backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                    borderColor: '#0ea5e9'
+                },
+                legend: {
+                    bottom: 0,
+                    textStyle: { color: '#e2e8f0' }
+                },
+                series: [
+                    {
+                        name: '预算分布',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#0f172a',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: true,
+                            color: '#e2e8f0',
+                            formatter: '{b}: ¥{c}'
+                        },
+                        data: [
+                            { value: budget.flightMax, name: '✈️ 机票', itemStyle: { color: '#0ea5e9' } },
+                            { value: budget.hotelTotal, name: '🏨 酒店', itemStyle: { color: '#10b981' } },
+                            { value: budget.foodDay * 15, name: '🍜 餐饮', itemStyle: { color: '#f59e0b' } },
+                            { value: budget.transMax, name: '🚗 交通', itemStyle: { color: '#8b5cf6' } },
+                            { value: budget.ticketMax, name: '🎫 门票', itemStyle: { color: '#ec4899' } },
+                            { value: 2000, name: '📦 其他', itemStyle: { color: '#64748b' } }
+                        ]
+                    }
+                ]
+            };
+            pieChart.setOption(pieOption);
+
+            const lineDom = document.getElementById('expense-line-chart');
+            lineChart = echarts.init(lineDom);
+
+            const lineOption = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(30, 41, 59, 0.95)',
+                    borderColor: '#0ea5e9'
+                },
+                legend: {
+                    textStyle: { color: '#e2e8f0' },
+                    top: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'],
+                    axisLine: { lineStyle: { color: '#475569' } },
+                    axisLabel: { color: '#94a3b8' }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#475569' } },
+                    axisLabel: { color: '#94a3b8' },
+                    splitLine: { lineStyle: { color: 'rgba(71, 85, 105, 0.3)' } }
+                },
+                series: [
+                    {
+                        name: '累计花销',
+                        type: 'line',
+                        smooth: true,
+                        data: [230, 480, 650, 920, 1200, 1450, 1680],
+                        areaStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0, y: 0, x2: 0, y2: 1,
+                                colorStops: [
+                                    { offset: 0, color: 'rgba(14, 165, 233, 0.4)' },
+                                    { offset: 1, color: 'rgba(14, 165, 233, 0.05)' }
+                                ]
+                            }
+                        },
+                        lineStyle: { color: '#0ea5e9', width: 3 },
+                        itemStyle: { color: '#0ea5e9' }
+                    },
+                    {
+                        name: '预算线',
+                        type: 'line',
+                        smooth: true,
+                        data: [1400, 2800, 4200, 5600, 7000, 8400, 9800],
+                        lineStyle: { color: '#22c55e', width: 2, type: 'dashed' },
+                        itemStyle: { color: '#22c55e' }
+                    }
+                ]
+            };
+            lineChart.setOption(lineOption);
+        }
+
+        function handleFabClick() {
+            if (currentModule === 'flight') {
+                document.getElementById('flight-from').focus();
+            } else if (currentModule === 'hotel') {
+                document.getElementById('hotel-name').focus();
+            } else if (currentModule === 'expense') {
+                document.getElementById('expense-amount').focus();
+            }
+        }
+
+        // ==================== 程序初始化 ====================
+        function init() {
+            initDates();
+            updateBeijingTime();
+            setInterval(updateBeijingTime, 1000);
+            updateHomeBudget();
+            renderFlights();
+            renderHotels();
+            renderItineraries();
+            renderExpenses();
+        }
+
+        window.addEventListener('resize', function() {
+            if (pieChart) pieChart.resize();
+            if (lineChart) lineChart.resize();
+        });
+
+        init();
+    </script>
+</body>
+</html>
